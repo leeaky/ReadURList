@@ -1,7 +1,7 @@
 # readurlist — Build Map
 
 **Status:** built (signed off 2026-10-31)
-**Warranty:** 30 days from 2026-11-02 (owner, 2026-11-28)
+**Warranty:** 30 days from 2026-12-01 (owner, 2026-12-01)
 
 **Sources (the authority for this map):**
 - **Brainstorm** = `C:/dev/ai-factory/knowledge/brainstorms/2026-10-30-readurlist.md` (ai-factory `main`, commit `41c1e16`). Cited as "Brainstorm §x".
@@ -366,17 +366,18 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Depends on:** Stage 1
 - **Produces:** one item per page for new links; the two extra Nature items removed from live.
 - **Terms:** Worker
-- **Status:** in progress
+- **Status:** done
 - **Added after sign-off:** yes
 - **Fix:** the same page was saved up to three times under different forms of its link; traced to stage 1 (found 2026-11-02)
 - **Tasks:**
   - [x] (a) A new link is saved without punctuation after it, and a page already saved under another form of its link is not saved again.
     Detail: punctuation (`.,;:!?`, and `)` or `]` with no matching opening bracket) is dropped from the end of a link read from a message; a bracket the link opened, as in `.../Mercury_(planet)`, stays. The check for a saved page looks up the eight forms of the link (http or https, with or without `www.`, with or without a trailing slash); the link is still stored exactly as sent, so there is no database change. Detail: built: `extract.find_urls`, `extract.same_page_urls`, `ingest._saved` (used by every "already saved" check). Tests: `test_find_urls.py`, `test_ingest_dedup.py`.
-  - [ ] (b) Deploy (you): merge to main, update and restart the live worker, then remove the two extra Nature items on live.
+  - [x] (b) Deploy (you): merge to main, update and restart the live worker, then remove the two extra Nature items on live.
     Detail: no database change for the fix. Live has one group of copies (owner's read-only query, 2026-11-30): items 167, 193 and 239, all Nature s41562-017-0064. Before deleting, a read-only check that neither extra item is on a day list or named as another item's similar item; the owner chooses which item to keep.
 - **How we know:** pasting `(see http://www.nature.com/articles/s41562-017-0064)` saves the link without the `)`, and pasting the `https` form of a saved link replies "already saved" with no new item; live has one item for the Nature paper.
 - **Issues:** none
 - **Verified:** 2026-11-30 — `uv run pytest -q`: 158 passed (4 new: punctuation dropped, a link's own bracket kept, a ready page and a page that couldn't be fetched each not saved again under another form).
+  2026-12-01 — Deploy: no database change; owner merged #26 and #27 and ran `scripts/live-worker-update.ps1`: live on `d0c3097`, one live `readurlist.exe`, PID 39284, started 2026-12-01 00:05. Owner's read-only check of items 167, 193, 239 (all ready, none read, skipped or noted; on 2, 13 and 25 daily lists; 239 once in fallen off; none named as similar): kept 239, the `https` link with the most history. Owner deleted the daily-list rows of 167 and 193, then the two items; a search for the paper's link now finds only 239.
 
 ## Blocks
 
