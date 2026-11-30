@@ -47,8 +47,32 @@ class ExtractError(Exception):
         self.title = title
 
 
+def _trim(url: str) -> str:
+    """Drop punctuation after a link: "(see https://x/a)." gives https://x/a.
+
+    A closing bracket stays when the link opened it, as in .../Mercury_(planet)."""
+    while url:
+        last = url[-1]
+        if last in ".,;:!?":
+            url = url[:-1]
+        elif last == ")" and url.count(")") > url.count("("):
+            url = url[:-1]
+        elif last == "]" and url.count("]") > url.count("["):
+            url = url[:-1]
+        else:
+            break
+    return url
+
+
 def find_urls(text: str) -> list[str]:
-    return URL_RE.findall(text or "")
+    return [_trim(url) for url in URL_RE.findall(text or "")]
+
+
+def same_page_urls(url: str) -> list[str]:
+    """The forms of a link that open the same page: http or https, with or without
+    "www." and a trailing slash. Used so a page isn't saved twice."""
+    base = re.sub(r"^https?://(?:www\.)?", "", url, flags=re.IGNORECASE).rstrip("/")
+    return [f"{scheme}://{www}{base}{slash}" for scheme in ("http", "https") for www in ("", "www.") for slash in ("", "/")]
 
 
 class _PdfTag(HTMLParser):

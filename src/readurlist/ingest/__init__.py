@@ -4,7 +4,7 @@ from readurlist.config import Settings
 from readurlist.db import Item, get_session
 from readurlist.effort import word_count
 from readurlist.ingest.arxiv import PAPER_STAND_IN_WORDS, abs_url, arxiv_id, paper_word_count, pdf_word_count
-from readurlist.ingest.extract import ExtractError, FetchError, extract_article
+from readurlist.ingest.extract import ExtractError, FetchError, extract_article, same_page_urls
 from readurlist.ingest.summarize import summarize_article
 from readurlist.ingest.untrusted import assess
 from readurlist.llm.base import LLMProvider
@@ -23,6 +23,11 @@ def held_note(signals: list[str]) -> str:
     return f"held: looks like it instructs the AI ({', '.join(signals)})"
 
 
+def _saved(session, url: str) -> Item | None:
+    """The item already saved for this page, under any form of its link."""
+    return session.query(Item).filter(Item.url.in_(same_page_urls(url))).order_by(Item.id).first()
+
+
 def _save_stub(
     *,
     url: str,
@@ -34,7 +39,7 @@ def _save_stub(
 ) -> tuple[Item, bool]:
     session = get_session()
     try:
-        existing = session.query(Item).filter_by(url=url).one_or_none()
+        existing = _saved(session, url)
         if existing:
             session.expunge(existing)
             return existing, False
@@ -82,7 +87,7 @@ def ingest_url(
 
     session = get_session()
     try:
-        existing = session.query(Item).filter_by(url=url).one_or_none()
+        existing = _saved(session, url)
         if existing:
             if note_clean is not None:
                 existing.note = note_clean
@@ -129,7 +134,7 @@ def ingest_url(
 
     session = get_session()
     try:
-        existing = session.query(Item).filter_by(url=url).one_or_none()
+        existing = _saved(session, url)
         if existing:
             if note_clean is not None:
                 existing.note = note_clean
