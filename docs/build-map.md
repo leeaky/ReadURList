@@ -360,6 +360,24 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Verified:** 2026-11-01 — `uv run pytest -q`: 154 passed. Local database, real link `https://aclanthology.org/N19-1423/`: saved ready, title "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding", page 1,062 words, stored 10,160 words → long, 44 min. Reset to the page count and ran the one-off fix: counted 1, no PDF tag 1, kept 13 (local test items on example.com, each one line "page could not be fetched"); item back to 10,160.
   2026-11-01 — Deploy: no database change; owner merged #21 and #22 (`d19b2c5`) and ran `scripts/live-worker-update.ps1`; one live `readurlist.exe`, PID 25884, started 21:05. Owner ran `.\.venv\Scripts\readurlist-paper-lengths.exe` in the live folder: "Short items counted from their PDF: 1; no PDF tag: 101; kept the page count: 32".
 
+### Stage 13 — The same page is saved once
+- **What gets built:** A link pasted with a bracket or full stop after it is saved without that punctuation, and a link to a page already saved under another form (http or https, with or without "www.", with or without a trailing slash) gets the "already saved" reply instead of a second item.
+- **Why:** The live one-off fix for stage 12 showed one Nature paper saved three times: `http://www.nature.com/articles/s41562-017-0064`, the same with `)` on the end, and the `https` form. Owner, asked whether to fix it before the warranty ends: "Yes, look into it"; on the proposed fix: "Yes, fix it" (Chat 2026-11-30).
+- **Depends on:** Stage 1
+- **Produces:** one item per page for new links; the two extra Nature items removed from live.
+- **Terms:** Worker
+- **Status:** in progress
+- **Added after sign-off:** yes
+- **Fix:** the same page was saved up to three times under different forms of its link; traced to stage 1 (found 2026-11-02)
+- **Tasks:**
+  - [x] (a) A new link is saved without punctuation after it, and a page already saved under another form of its link is not saved again.
+    Detail: punctuation (`.,;:!?`, and `)` or `]` with no matching opening bracket) is dropped from the end of a link read from a message; a bracket the link opened, as in `.../Mercury_(planet)`, stays. The check for a saved page looks up the eight forms of the link (http or https, with or without `www.`, with or without a trailing slash); the link is still stored exactly as sent, so there is no database change. Detail: built: `extract.find_urls`, `extract.same_page_urls`, `ingest._saved` (used by every "already saved" check). Tests: `test_find_urls.py`, `test_ingest_dedup.py`.
+  - [ ] (b) Deploy (you): merge to main, update and restart the live worker, then remove the two extra Nature items on live.
+    Detail: no database change for the fix. Live has one group of copies (owner's read-only query, 2026-11-30): items 167, 193 and 239, all Nature s41562-017-0064. Before deleting, a read-only check that neither extra item is on a day list or named as another item's similar item; the owner chooses which item to keep.
+- **How we know:** pasting `(see http://www.nature.com/articles/s41562-017-0064)` saves the link without the `)`, and pasting the `https` form of a saved link replies "already saved" with no new item; live has one item for the Nature paper.
+- **Issues:** none
+- **Verified:** 2026-11-30 — `uv run pytest -q`: 158 passed (4 new: punctuation dropped, a link's own bracket kept, a ready page and a page that couldn't be fetched each not saved again under another form).
+
 ## Blocks
 
 ### B1 — Stage 0: no room for a dev Supabase project (2026-11-01)
@@ -439,6 +457,7 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 | 10 Is it working? | Week: 12 picks shown, 5 read, 3 skipped, 10 saved, pile 140 last Monday. First: "not sure i get the context of whether it is working"; explained (pile 140 + 10 − 5 − 3 = 142). Explain-back: "the pile did not shrink so no it did not work". Matches Context's test as written. Raised Q9: the pile measure mixes list quality with how much is saved. | Context §Success metric | 2026-10-31 |
 | 11 arXiv papers get their real length | During the live one-off fix, a paper's PDF came back "404 Not Found" (2608.00858). Owner looked it up: "Data-Driven Measures of High-Frequency - it is withdrawn by the author", and its card on All: "short 1min". Matches: no PDF, so the abstract's count is kept (stage 11 (a) Detail). | Stage 11 (a) Detail; live run output | 2026-11-01 |
 | 12 Papers from other sites get their real length | Owner: "stage 12 extends what we did for arxiv to other site where there is a tagged pdf paper". Matches: same rules as stage 11 (length from the PDF, summary from the page, page count kept if the PDF fails), for any page with a `citation_pdf_url` tag. Added: papers already saved are rechecked once, Short ones only. | Stage 12 (a), (b) | 2026-11-01 |
+| 13 The same page is saved once | Owner: "fixes duplicates saved due to near variates of the same url". Matches: a link already saved under another form (http/https, "www.", trailing slash) is not saved again. Added: punctuation after a pasted link, such as the `)` on one Nature copy, is dropped; the two extra Nature items are removed on live after the deploy. | Stage 13 (a), (b) | 2026-11-30 |
 | 2–10 Deploy order (changed 2026-10-31) | Stage 4 merged an hour before its effort column is added to the live database: "the website will display errors when looking for the non-existent effort column in that hour". Matches; added: the live worker keeps running fine that hour because it only gets the new code at `git pull` and restart; done the right way round, the old site and worker simply ignore the new column until the merge, so nothing breaks. Covers the Deploy tasks and `Changed:` lines of stages 2–10; stage 1 changed only its dependency on stage 0, covered by the stage 0 row. | R-0009 §What "apart" means, §On the map; owner's deploy-order rule of 2026-10-31 | 2026-10-31 |
 
 ## Code overlay
