@@ -1,6 +1,7 @@
 # readurlist — Build Map
 
-**Status:** building (signed off 2026-10-31)
+**Status:** built (signed off 2026-10-31)
+**Warranty:** 30 days from 2026-11-02 (owner, 2026-11-28)
 
 **Sources (the authority for this map):**
 - **Brainstorm** = `C:/dev/ai-factory/knowledge/brainstorms/2026-10-30-readurlist.md` (ai-factory `main`, commit `41c1e16`). Cited as "Brainstorm §x".
@@ -68,6 +69,7 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Produces:** a dev folder, bot and database agents can use freely; a live folder, bot and database only you change; for every later stage, a Deploy task you run.
 - **Terms:** Live, Dev, Checkout, Deploy, Migration, Backup, Preview
 - **Status:** done
+- **Added after sign-off:** yes
 - **Changed:** 2026-11-01 — the dev database moves from a second Supabase project to a local copy of Supabase on this PC, because the free plan allows only 2 active projects (clipr and readurlist); see B1. So (c) becomes a build-chat task, and (e) no longer gives previews a database: you check website changes on this PC instead of on a preview link.
 - **Tasks:**
   - [x] (a) You: make a separate live copy of the code on main and point the worker's scheduled task at it.
@@ -320,6 +322,7 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Produces:** correct Short / Long labels and sections for arXiv papers.
 - **Terms:** Effort label
 - **Status:** done
+- **Added after sign-off:** yes
 - **Changed:** 2026-11-01 — Stage added at the owner's request after the build finished. Owner chose to fetch the full paper ("Fetch the full paper", over treating all arXiv as long or tagging only) and to keep the summary from the abstract ("Abstract, length from paper"): the safety scan and the model's input stay as they are.
   2026-11-01 — After the live one-off fix (owner: "ok to the tidy up"): a paper whose PDF is skipped now prints one line naming it, its abstract link and the reason (not found, over 40 MB, can't be downloaded or read, no text), and the PDF reader's font and figure notes are hidden. Tests: `test_arxiv.py`. Local run: "arXiv 2608.00858 (https://arxiv.org/abs/2608.00858): PDF not found (HTTP 404); kept the abstract count", then the totals; nothing else printed.
 - **Tasks:**
@@ -341,6 +344,7 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Produces:** correct Short / Long labels and sections for papers saved from paper sites.
 - **Terms:** Effort label
 - **Status:** done
+- **Added after sign-off:** yes
 - **Changed:** 2026-11-01 — Stage added at the owner's request after stage 11. For papers already saved, the owner chose to recheck only items shown as Short ("Only items shown as Short").
   2026-11-01 — After the live one-off fix (2 papers named a PDF that couldn't be read: Nature, MIT DSpace), owner: "for any url that has a citation URL, assume long and put '>45 min' as a placeholder length"; chose a stand-in count over a true ">45 min" label (no database change). A page whose PDF tag points to a PDF that can't be downloaded or read is now stored as 45 minutes' worth of words (10,350), so it shows Long · 45 min; the one-off fix does the same and prints a fourth count. arXiv is unchanged (a withdrawn paper really is short). Tests: `test_paper_pdf.py`. Local run, `https://www.nature.com/articles/s41562-017-0064`: page 1,646 words, PDF unreadable (PdfStreamError) → stored 10,350, long, 45 min; one-off fix after a reset: back to 10,350. `uv run pytest -q`: 154 passed. Deploy: merge → `scripts/live-worker-update.ps1` → rerun `readurlist-paper-lengths` in the live folder.
   2026-11-02 — Deployed: owner merged #24 (live on `e7f1830`, one live `readurlist.exe`, PID 34672, started 2026-11-01 23:54) and reran the one-off fix: "Short items counted from their PDF: 0; counted as 45 min (PDF unreadable): 4; no PDF tag: 101; kept the page count: 28". The 4 are the three saved copies of Nature s41562-017-0064 and MIT DSpace; the 28 are sites that refuse the page (HTTP 403), among them Science, ScienceDirect and SSRN.
