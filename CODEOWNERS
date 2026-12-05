@@ -1,0 +1,8 @@
+# Protected paths need the owner's review even if an agent's PR touches them.
+/.github/        @leeaky
+/AGENTS.md       @leeaky
+/CLAUDE.md       @leeaky
+/.agent/         @leeaky
+/eval/           @leeaky
+/tests/golden/   @leeaky
+/tests/held_out/ @leeaky
