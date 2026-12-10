@@ -1,10 +1,11 @@
 # readurlist — Build Map
 
-**Status:** built (signed off 2026-10-31)
+**Status:** building (signed off 2026-10-31)
 **Warranty:** 30 days from 2026-12-01 (owner, 2026-12-01)
 
 **Sources (the authority for this map):**
 - **Brainstorm** = `C:/dev/ai-factory/knowledge/brainstorms/2026-10-30-readurlist.md` (ai-factory `main`, commit `41c1e16`). Cited as "Brainstorm §x".
+- **Reading time** = `C:/dev/ai-factory/knowledge/brainstorms/2026-12-10-readurlist-reading-time.md` (ai-factory `main`, commit `235f96d`), the second brainstorm, with the chief of staff on 2026-12-10. Cited as "Reading time §x".
 - **Chat** = the owner's answers in the build-map chat of 2026-10-31, quoted where used. Cited as "Chat 2026-10-31".
 - **Context** = `context.md` in this repo. Cited as "Context §x".
 - **README** = `README.md` in this repo. Cited as "README §x".
@@ -27,6 +28,8 @@ Not in this build: capturing and organising takeaways. That is a separate piece 
 
 Goal: owner, 2026-10-31, "Yes".
 
+**Changed 2026-12-10 (stages 14–19, to be confirmed in the check):** the second brainstorm found that length alone can't say what fits the day (owner: "we are at a 'how long is a piece of string' stage", Reading time §Where it started). Goal 1 stays; how it is met changes. Papers are read through a gist first and essays are read until you have what you need (two tracks by purpose, not length). Takeaways are now kept in readurlist; the shared store with ms-brain, clipr and im-agent still waits (Reading time §Decisions 1, 4, 5).
+
 **Day-to-day use:**
 
 - **Saving:** through the day I paste links into Telegram from whatever device I'm on, and glance at the reply to check the save worked. Owner, 2026-10-31: "as described".
@@ -38,11 +41,15 @@ Goal: owner, 2026-10-31, "Yes".
 
 Day-to-day use confirmed line by line as quoted above; the "why" display is open (Q1).
 
+**Changed 2026-12-10 (stages 14–19, to be confirmed in the check):** the day's list fills a daily budget you set (30 minutes, 1 hour or paused) instead of a short and a long section. A paper opens as a gist. After a read you choose done (with a takeaway), go deeper in a conversation with Claude, or later. Takeaways can be looked up by topic and by search on the website (Reading time §Decisions 2, 3, 4, 7).
+
 Confirmed by the owner on 2026-10-31.
 
 ## Big picture
 
 Before any feature work, dev and live are separated: the live worker, bot, database and production website run apart from the folder, bot, database and previews that agents build in, and only you move changes to live (stage 0). You save links in Telegram. Each link is fetched and read by a language model that has no tools and must answer in a fixed form; it writes a short summary, tags, and (new) how much effort the piece takes. Every day the tool scores the unread pile in a way it can explain, splits it into a short section and a long section, and notes what fell off and why. You see that list in Telegram and on the website's Today page, and you tidy the library on the website now and then. Takeaways (what you learned from a read) are a separate build; they would connect at the moment you mark something read.
+
+Added 2026-12-10 (Reading time): papers get a gist written by a model with no tools; after any read you keep a takeaway, or take the paper into a longer conversation with Claude; takeaways are kept by topic; and the day's list fills a time budget you set.
 
 **Stages are the order things get built, not how the finished tool runs.**
 
@@ -59,6 +66,15 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 | 8 | Telegram daily list | 6 |
 | 9 | Library tidy-up (All, Organize, Unfetched) | 2 |
 | 10 | Is it working? | 6, 7, 8 |
+| 11 | arXiv papers get their real length | 4 |
+| 12 | Papers from other sites get their real length | 11 |
+| 13 | The same page is saved once | 1 |
+| 14 | Papers get a gist | 3, 8, 11, 12 |
+| 15 | After a read: done, go deeper or later | 14 |
+| 16 | Takeaways by topic, with search | 15 |
+| 17 | A daily budget instead of 3 short + 1 long | 14, 15 |
+| 18 | Letting go of what you won't read | 15, 17 |
+| 19 | Is it working: days on budget and takeaways | 15, 17 |
 
 ## Stages
 
@@ -379,6 +395,131 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Verified:** 2026-11-30 — `uv run pytest -q`: 158 passed (4 new: punctuation dropped, a link's own bracket kept, a ready page and a page that couldn't be fetched each not saved again under another form).
   2026-12-01 — Deploy: no database change; owner merged #26 and #27 and ran `scripts/live-worker-update.ps1`: live on `d0c3097`, one live `readurlist.exe`, PID 39284, started 2026-12-01 00:05. Owner's read-only check of items 167, 193, 239 (all ready, none read, skipped or noted; on 2, 13 and 25 daily lists; 239 once in fallen off; none named as similar): kept 239, the `https` link with the most history. Owner deleted the daily-list rows of 167 and 193, then the two items; a search for the paper's link now finds only 239.
 
+### Stage 14 — Papers get a gist
+- **What gets built:** Every paper is marked as a paper and gets a gist: the problem, the idea, what it builds on or challenges, and why it matters. A paper is an arXiv link, a page that names its PDF (as stages 11 and 12 already find), or a link you mark as a paper. OpenAI writes the gist for now, and one setting switches the writer to Anthropic later. The gist has its own page on the website. A paper whose PDF can't be downloaded or read waits on Unfetched until you upload it. A one-off command writes gists for the papers already saved.
+- **Why:** Papers are read for the idea and its place in the field, and the owner gets the gist "in the first 15 min after Claude explains it". OpenAI goes first because of about USD 40 of credits that expire in January 2027, so this stage is built first (Reading time §What we found, §Decisions 1, 2, 6).
+- **Depends on:** Stages 3, 8, 11, 12
+- **Produces:** a gist page for each paper, and every item marked as a paper or an essay, which stages 15, 17 and 19 use.
+- **Terms:** Gist, Track, Quarantined reader, Schema, Tripwire, Unfetched
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Changed:** 2026-12-11 — In the stage 14 check, the owner predicted that a paper whose PDF is blocked gets no gist, and chose that over Q10's gist from the page: "Should go to unfetched." Such papers now wait on Unfetched for an upload, with an alert in Telegram. For a paper page with no PDF tag, the owner chose both a word in Telegram and a button on the website to mark it ("Your proposal works").
+- **Tasks:**
+  - [ ] (a) Each item is marked as a paper or an essay when it's saved, and you can mark a link as a paper yourself.
+    Detail: found as a paper: an arXiv link, or a page with a `citation_pdf_url` tag (stages 11 and 12). Marked by you: the word "paper" in the Telegram message with the link, or a "This is a paper" button on the website (item page and All). Database change: one new column, added on live first, after a backup.
+  - [ ] (b) A gist writer with no tools, whose answer is checked against a fixed shape, using the provider and model named in the settings.
+    Detail: R-0003: the gist writer is a quarantined reader, and the text it reads passes the tripwire first. New outside service: the OpenAI API. You put its key in `.env`; agents never read it (R-0002). It reads the paper's full text, which is never stored (Q10). It writes the four parts in about 800 words in all (Q12). Papers about LLMs often quote phrases the tripwire looks for; a held paper waits on Unfetched as today, and both the Telegram reply and Unfetched name the phrases that matched, next to Release (owner, 2026-12-11: "Keep it, quick release").
+  - [ ] (c) You choose the OpenAI model from a trial.
+    Detail: you run a read-only count of saved papers on live; in dev, 3 real papers each get a gist from two models, shown side by side with the measured cost per paper and the projected cost of the backlog against the credits (Q11). The trial needs your OpenAI key in the dev `.env` too. You check the exact date the credits expire on OpenAI's billing page, and the one-off command (f) runs before it.
+  - [ ] (d) A new paper gets its gist when it's saved, and the website shows the gist on the paper's own page, linked from Today and All.
+    Detail: in Today, the Telegram list and All, a paper shows as "Paper · gist 15 min" and opens its gist page, which has the paper's own link; an essay shows as "Essay · 12 min" (its reading time) and opens the article as today. All's Short / Long filters become Paper / Essay (owner, 2026-12-11: "ok with gap 14 suggestion", meaning gap 4).
+  - [ ] (e) A paper whose PDF can't be downloaded or read waits on Unfetched until you upload it.
+    Detail: the Telegram reply says "Saved. The paper's PDF couldn't be downloaded (paywalled or blocked). Upload it on Unfetched to get its gist", with the link. Unfetched gets a section, "Papers waiting", each with an upload. An upload goes through stage 3's safe path; its words give the reading time and the gist is written from it. Until then the paper stays out of the day's list, and Today's "N papers are waiting on Unfetched" counts it. No gist is written from the page alone.
+  - [ ] (f) A paper whose gist can't be written waits on Unfetched too, and is retried.
+    Detail: for OpenAI being down, the credits running out, or an answer that fails the shape check. The item shows its reason ("PDF blocked: upload it" or "gist failed: <reason>") and a Retry button; the daily job retries failed gists on its own; the paper stays out of the day's list until it has a gist. When the credits run out, Telegram sends one message, not one per paper: "OpenAI credits are used up; gists are paused. Switch the gist writer to Anthropic in the settings." (owner, 2026-12-11: "Yes, that").
+  - [ ] (g) The daily Telegram list ends with a line counting what waits on Unfetched, with the link.
+    Detail: for example "Unfetched: 7 waiting (3 papers, 2 held, 2 pages to paste): …/unfetched"; no line when nothing waits. It replaces Q8's "No long read ready" line (owner, 2026-12-11: "into stage 14").
+  - [ ] (h) Papers already saved get their gist once.
+    Detail: a one-off command you run in the live folder after the deploy, before the credits lapse. It looks for papers among all saved items (stage 12's pass rechecked only Short ones), skips papers that already have a gist, puts papers whose PDF fails into "Papers waiting", and prints how many it wrote, how many wait, and the tokens used.
+  - [ ] (i) Code review and UX review, each in a separate session.
+  - [ ] (j) Deploy (you): back up and migrate live, merge, add the key, update the live worker, then run the one-off command.
+- **How we know:** on the dev database, saving `https://arxiv.org/abs/1706.03762` marks it as a paper, and its page shows a gist in the four parts. Saving an ordinary essay marks it as an essay, with no gist. A paper page whose PDF is refused gets the Telegram alert and appears under "Papers waiting", with no gist and not in the day's list; uploading the PDF gives it a gist. A link sent with the word "paper" is marked as a paper. Today and All show the paper as "Paper · gist 15 min", opening its gist page. With 2 papers and 1 held page waiting, the daily Telegram list ends "Unfetched: 3 waiting (2 papers, 1 held)" with the link. A gist that fails the shape check leaves the paper under "Papers waiting" with its reason and a Retry. Running the one-off command twice writes each missing gist once.
+- **Issues:** none
+
+### Stage 15 — After a read: done, go deeper or later
+- **What gets built:** Mark read becomes three choices. **Done** saves a takeaway of one to three lines: what changed in your view, or the idea and where it fits. **Go deeper** opens Claude with the link and a starting prompt for a longer conversation; the prompt asks Claude to draft a takeaway at the end, for you to paste back. **Later** keeps the item. Takeaways are kept in a plain shape (item, topics, takeaway, date, kind) so they can move to a shared store later.
+- **Why:** Value comes before the end of a piece ("did not complete reading it, but felt that it was worth the time"), a paper is understood by talking it through with Claude, and the takeaway is what's worth keeping (Reading time §What we found, §Decisions 2, 3, 4, 5).
+- **Depends on:** Stage 14
+- **Produces:** takeaways saved with their items, which stage 16 shows and stage 19 counts.
+- **Terms:** Takeaway, Go deeper, Track
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Tasks:**
+  - [ ] (a) Done, Go deeper and Later on the website, wherever Mark read is today (Today, All).
+    Detail: Done opens a box for the takeaway, with "Done without a takeaway" as a smaller second choice, for papers and essays alike (Q13). Later leaves the item in the pile, and it can be offered again the next day (owner, 2026-12-11: "Later means interested but not today"); it only restarts the 3-month clock (stage 18). The Telegram list keeps no buttons (Q3).
+  - [ ] (b) Takeaways stored with their item, in the plain shape.
+    Detail: database change: one new table, and a date for the last Later (used by stage 18), added on live first, after a backup. A Done item counts as read, as today. A takeaway can be edited later on the item's page.
+  - [ ] (c) Go deeper opens Claude in a new tab with the starting prompt.
+    Detail: the prompt is fixed text plus the item's title and link, and asks Claude to draft a takeaway at the end. No article text goes into it. Going deeper is recorded for stage 19; the item stays open until you come back, press Done and paste the takeaway in. Whether Claude can be opened with the prompt already filled in is tested during the build; if not, the button copies the prompt and opens Claude.
+  - [ ] (d) Code review and UX review, each in a separate session.
+  - [ ] (e) Deploy (you): back up and migrate live, then merge.
+- **How we know:** marking the arXiv paper Done with the takeaway "attention replaces recurrence; the base of every LLM since" saves it with the paper and its topics, and the paper leaves the unread pile. Go deeper opens Claude with the paper's link in the prompt. Later leaves the paper unread.
+- **Issues:** none
+
+### Stage 16 — Takeaways by topic, with search
+- **What gets built:** Each topic gets a page listing its takeaways, newest first, each with its item's title and link; a takeaway shows on the page of each of its item's topics. A search box on the website finds items by word across their takeaways, titles, subject, topics, keywords, snapshots and gists.
+- **Why:** Takeaways are kept "under its topic, with a page per topic and search on the website" (Reading time §Decisions 4), so that what you've read is stored "so that it would be useful" (Reading time §Where it started).
+- **Depends on:** Stage 15
+- **Produces:** a place to look up what you took from past reads.
+- **Terms:** Takeaway, Subject / topics / keywords
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Changed:** 2026-12-11 — In the stage 16 check, the owner predicted the takeaway shows on both of the paper's topic pages and that searching a topic finds it; the draft had one topic per takeaway and searched only takeaways and titles. Now a takeaway shows on each of its item's topics, and search covers takeaways, titles, subject, topics, keywords, snapshots and gists (owner: "Search should be wider", then "Yes" to including summaries and gists).
+- **Tasks:**
+  - [ ] (a) Topic pages list their takeaways.
+    Detail: the website already has a Topics page. How topic pages look is yours to choose (Reading time §Notes for the build chat); I'll show you a mock-up before building.
+  - [ ] (b) Search across takeaways, titles, subject, topics, keywords, snapshots and gists.
+    Detail: this widens the "Search your list" box the website already has, rather than adding a second one.
+    Detail: not the article text, which is long, would bring up loose matches, and is fetched text kept out of sight (R-0003).
+  - [ ] (c) Code review and UX review, each in a separate session.
+  - [ ] (d) Deploy (you): merge.
+- **How we know:** after stage 15's example, with the paper's topics "transformers" and "attention", both topic pages show its takeaway; searching "transformers" finds the paper through its topics, and "machine translation" through its gist.
+- **Issues:** none
+
+### Stage 17 — A daily budget instead of 3 short + 1 long
+- **What gets built:** You set a daily budget: 30 minutes, 1 hour or paused. The day's list fills it, in place of the fixed 3 short + 1 long. A gist counts as 15 minutes and an essay as its reading time; the list takes items highest score first, each one that still fits. On a paused day there's no list, and nothing becomes overdue. Today and the Telegram list both follow the budget.
+- **Why:** Time swings: no time set aside now, zero during exams, and "between 30min to 1hour a day would be ideal". Items are sorted by purpose, not length (Reading time §What we found, §Decisions 1, 7).
+- **Depends on:** Stages 14, 15
+- **Produces:** a list that fits the day, and the days on budget that stage 19 counts.
+- **Terms:** Daily budget, Track, Reading time, Score, Fallen off
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Changed:** 2026-12-11 — In the stage 17 check: the list takes items highest score first, each one that still fits, so the result depends on the scores; the suggested deep conversation is dropped, and Go deeper stays your choice after any gist (owner: "Drop").
+- **Tasks:**
+  - [ ] (a) Setting the budget.
+    Detail: a three-way switch on the Today page (30 minutes, 1 hour, paused) that stays until you change it; the Telegram list shows the current budget at the top, with a link to Today (Q14).
+  - [ ] (b) The day's list fills the budget from the scored pile, papers by their gist and essays by their reading time.
+    Detail: highest score first, taking each item that still fits in the budget; a paper still waiting for its PDF or its gist is never on the list. The list offers no deep conversation: Go deeper stays your choice after a gist, and that day counts as on budget (Q16). The short and long label no longer decides the sections; this changes stages 4, 6, 7 and 8. Scoring (stage 5) and fallen off with reasons (stage 6) stay. For 30 minutes, for example: two gists, or one essay.
+  - [ ] (c) Paused: no list on Today or in Telegram, and nothing piles up for later.
+  - [ ] (d) Code review and UX review, each in a separate session.
+  - [ ] (e) Deploy (you): migrate live if the setting is stored in the database, merge, update the live worker.
+- **How we know:** with a budget of 30 minutes and a pile of 3 papers with gists and 2 essays of 12 and 40 minutes, the list adds up to 30 minutes or less, for example two gists. At 1 hour, with 2 papers with gists, a paper waiting for its PDF, and essays of 40 and 8 minutes: if the gists score highest, the list is both gists and the 8-minute essay (38 minutes); if the 40-minute essay scores highest, then a gist, it's those two (55 minutes); the waiting paper is never on it. Paused, Telegram sends nothing that day.
+- **Issues:** none
+
+### Stage 18 — Letting go of what you won't read
+- **What gets built:** An item still unread 3 months after you saved it, or after you last pressed Later or Keep, is suggested for letting go. The suggestions are a filter in All, "Unread 3+ months", which replaces "Stale 14+". Each item there has **Skip**, the same skip as today, and **Keep**, which restarts its 3-month clock. Nothing is skipped without your OK.
+- **Why:** At two to four items a day, the pile of about 250 is months of reading on its own, so letting go shrinks it "to what still matters" (Reading time §Decisions 8).
+- **Depends on:** Stages 15, 17
+- **Produces:** a smaller pile, made of what you still want.
+- **Terms:** Let-go suggestion, Unread queue, Skip
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Changed:** 2026-12-11 — In the stage 18 check, the owner saw that archiving and skipping do the same job ("Archived and skipped seems to serve the same functional purpose"), so there is no archive: suggestions use the existing Skip, and Keep restarts the clock. They're a filter in All rather than a new page ("Sounds right").
+- **Tasks:**
+  - [ ] (a) An "Unread 3+ months" filter in All, replacing "Stale 14+", with Skip and Keep on each item.
+    Detail: unread 3 months after saving, or after the last Later or Keep; owner: "need to be harsh to trim the growing list" (Q15). The date of the last Later or Keep is stored with the item (stage 15 (b)).
+  - [ ] (b) An item you leave alone stays in the filter and in the pile, and is still offered in day lists.
+  - [ ] (c) Code review and UX review, each in a separate session.
+  - [ ] (d) Deploy (you): merge.
+- **How we know:** today is 2026-12-11. An essay saved on 2026-08-20 and never touched is under "Unread 3+ months"; a paper saved on 2026-07-01 with Later pressed on 2026-11-30 isn't, until 2027-02-28. Skip on the essay moves it to Skipped in All; Keep instead takes it out of the filter until 2027-03-11.
+- **Issues:** none
+
+### Stage 19 — Is it working: days on budget and takeaways
+- **What gets built:** The weekly check counts days on budget and takeaways written, in place of the share of picks marked read. Monday's Telegram line and the 7-day panel on Today show it.
+- **Why:** The read rate suits a fixed list, not reading that stops once you have what you need (Reading time §Decisions 9).
+- **Depends on:** Stages 15, 17
+- **Produces:** the answer to "is it working" under the new way of reading.
+- **Terms:** Daily budget, Takeaway
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Tasks:**
+  - [ ] (a) Days on budget and takeaways written, in the 7-day panel and the Monday line.
+    Detail: a day on budget is a day that isn't paused with at least one item marked Done or Go deeper; working means at least half of the week's budget days were on budget; takeaways are a count with no pass mark; paused days count neither way (Q16). Monday's line is sent even on a paused Monday. This replaces Q9's read-rate test.
+  - [ ] (b) Code review and UX review, each in a separate session.
+  - [ ] (c) Deploy (you): merge, update the live worker.
+- **How we know:** a week with 5 budget days (3 of them with something marked Done), 2 paused days and 2 takeaways shows "3 of 5 days on budget · 2 takeaways" and counts as working; with 2 of 5, it doesn't.
+- **Issues:** none
+
 ## Blocks
 
 ### B1 — Stage 0: no room for a dev Supabase project (2026-11-01)
@@ -400,12 +541,28 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 - **Q3 — Keep Mark read / Skip buttons in the Telegram list?** Context §Core loop 4 has them; the owner's description of the new list (2026-10-31) doesn't mention them. Resolved 2026-10-31: drop them ("B"); marking read and skipping happen on the website. Applied in stage 8 (b). *Status:* resolved
 - **Q4 — Phone vs PC.** Brainstorm §What isn't working (3) says phone and PC reading differ. The owner's day-to-day answer is that both go through the same Today page (short on phone, long on PC). Assumed: one Today page with both sections, no device detection. *Status:* assumption
 - **Q5 — How you'll see whether it's working.** Context §Success metric names the test but not where you read the result (a line in the Telegram list, a page, a weekly message). Resolved 2026-10-31: both, a line in Monday's Telegram list and a 7-day panel on Today ("C"). Applied in stage 10. *Status:* resolved
-- **Q6 — Where takeaways would connect.** Out of scope (Brainstorm §Scope). The natural connection point is "mark read" (stages 7, 8, 9). *Status:* deferred (to the separate knowledge-organisation build)
+- **Q6 — Where takeaways would connect.** Out of scope (Brainstorm §Scope). The natural connection point is "mark read" (stages 7, 8, 9). *Status:* folded (into stage 15: takeaways are kept in readurlist, Reading time §Decisions 4, 2026-12-10)
 - **Q7 — Context vs README wording: "topic demand" vs "subject demand".** Context §Ranking says topic demand 0.45; README §Worker says subject demand 0.45. *Status:* folded (into stage 5, which replaces the weights)
 
-- **Q8 — What the list shows when there is no long read.** Found in the stage 6 check (2026-10-31): with all papers still unfetched, the long section is empty, and no source says what to show. Resolved 2026-10-31: show "No long read ready. N papers are waiting on Unfetched" with a link ("A"). Applied in stage 6 (d). *Status:* resolved
+- **Q8 — What the list shows when there is no long read.** Found in the stage 6 check (2026-10-31): with all papers still unfetched, the long section is empty, and no source says what to show. Resolved 2026-10-31: show "No long read ready. N papers are waiting on Unfetched" with a link ("A"). Applied in stage 6 (d). Changed 2026-12-11: replaced in stage 14 (g) by a line counting everything waiting on Unfetched. *Status:* resolved
 
 - **Q9 — What counts as "working".** Context §Success metric asks whether picks get read and the pile shrinks, but sets no pass mark, and the pile also grows with how much the owner saves, which says nothing about the list. Found in the stage 10 check (2026-10-31). Resolved 2026-10-31: read rate is the test, working if at least half the picks shown in the week are read; pile shown for background ("A"). Applied in stage 10 (c). *Status:* resolved
+
+- **Q10 — What the gist writer reads.** Stage 11 settled that a paper's PDF is downloaded only to count its words, and its text "is never stored or shown to the model" (owner, 2026-11-01: "Abstract, length from paper"). A gist about the idea and its place in the field needs the paper itself; Reading time §Not in this says the gist "relies on the paper's own account of related work". Affects stage 14. Resolved 2026-12-10: the gist writer reads the paper's full text, under the same rules as page reading (no tools, an answer checked against a fixed shape, the tripwire first); the text is still never stored; if the PDF can't be read, the gist is written from the page and says so (Chat 2026-12-10: "Yes, full text"). Changed 2026-12-11, in the stage 14 check: no gist from the page; a paper whose PDF can't be downloaded or read waits on Unfetched for you to upload it, with an alert in Telegram (owner: "Should go to unfetched. Might be edge case (but a common one)."). Applied in stage 14 (b), (e). *Status:* resolved
+
+- **Q11 — Which OpenAI model, and do the credits cover the papers already saved?** About USD 40 of credits expire in January 2027 (Reading time §Decisions 6). The number of saved papers isn't known yet: stage 12 rechecked only Short items. Affects stage 14. Deferred 2026-12-10 to a trial in the stage 14 build: you run a read-only count of saved papers on live; in dev, gists for 3 real papers from two OpenAI models, shown side by side with the measured cost per paper and the projected cost of the backlog; you pick the model (Chat 2026-12-10: "Yes, trial"). *Status:* deferred (to stage 14 (c))
+
+- **Q12 — The gist's shape and length.** The four parts are set: the problem, the idea, what it builds on or challenges, why it matters (Reading time §Decisions 2). Its length isn't: "a brief you can read in about 15 minutes" would be about 3,450 words at 230 words a minute, while the owner's 15 minutes was Claude explaining and the owner testing the ideas back. Affects stages 14 and 17. Resolved 2026-12-10: about 800 words across the four parts, about 4 minutes to read; the budget still counts a gist as 15 minutes, which leaves time to think it over; the trial in stage 14 (c) shows real examples and can adjust it (Chat 2026-12-10: "About 800 words"). Applied in stages 14 (b) and 17. *Status:* resolved
+
+- **Q13 — Is a takeaway needed to mark something done?** Reading time §Decisions 4 says takeaways are one to three lines, and §What we found gives an essay's takeaway as an example (it "made me rethink my view on AI doomerism"), but not whether Done can be pressed without one, for papers or essays. Affects stages 15 and 19. Resolved 2026-12-10: optional, but asked for every time, for papers and essays alike: Done opens a box for the takeaway, with "Done without a takeaway" as a smaller second choice (Chat 2026-12-10: "Optional, asked"). Applied in stage 15 (a). *Status:* resolved
+
+- **Q14 — Where the daily budget is set.** On the Today page, in Telegram, or both; and whether it stays until you change it or is set each day (Reading time §Notes for the build chat). Affects stage 17. Resolved 2026-12-11: a three-way switch on the Today page (30 minutes, 1 hour, paused) that stays until you change it; the Telegram list shows the current budget at the top with a link to Today (Chat 2026-12-11: "Today, stays set"). Applied in stage 17 (a). *Status:* resolved
+
+- **Q15 — What "skipped for months" means.** Skip already takes an item out of the unread pile, so "skipped" here probably means passed over: unread and never opened while lists offered it. How many months isn't set (Reading time §Notes for the build chat). Affects stage 18. Resolved 2026-12-11: an item is suggested once it is still unread 3 months after you saved it; pressing Later restarts the clock; nothing is archived without your OK (Chat 2026-12-11: "3 months, need to be harsh to trim the growing list"). Applied in stage 18. *Status:* resolved
+
+- **Q16 — What counts as "working" now.** Reading time §Decisions 9 names days on budget and takeaways written but no pass mark, and doesn't define a day on budget (time used, or items done). Replaces Q9's read-rate test. Affects stage 19. Resolved 2026-12-11: a day on budget is a day that isn't paused on which you marked at least one item Done or Go deeper (readurlist can't see time spent); working means at least half of the week's budget days were on budget, as Q9's pass mark was half; takeaways show as a count with no pass mark (they're optional, Q13); paused days count neither way (Chat 2026-12-11: "Half the days"). Applied in stage 19 (a). *Status:* resolved
+
+- **Q17 — Follow-ups beyond go deeper and later.** For example, a paper the conversation points to. Not discussed (Reading time §Open). Affects stage 15. Deferred 2026-12-11: a paper a conversation points to is a new link, saved in Telegram as usual; anything more, such as linking it back to the paper that led to it, would be its own stage, raised if it comes up in use (Chat 2026-12-11: "Leave it for now"). *Status:* deferred (until it comes up in use)
 
 ## Glossary
 
@@ -440,6 +597,13 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 **Untrusted input** — any text from outside, such as fetched web pages; treated as possibly hostile · R-0003 · why stage 2 is boxed in.
 **Worker** — the always-on program on your machine that listens to Telegram, calls Groq and runs the daily job · README §Worker · stages 1, 2, 6, 8 run there.
 
+**Let-go suggestion** — an item left unread 3 months after saving, or after your last Later or Keep, shown under "Unread 3+ months" in All for you to Skip or Keep · Reading time §Decisions 8 · keeps the pile to what still matters (stage 18).
+**Daily budget** — the reading time you give readurlist for the day: 30 minutes, 1 hour or paused · Reading time §Decisions 7 · replaces the fixed 3 short + 1 long (stage 17).
+**Gist** — a model-written brief on a paper: the problem, the idea, what it builds on or challenges, and why it matters · Reading time §Decisions 2 · how a paper is read first (stage 14).
+**Go deeper** — opening Claude with a paper's link and a starting prompt for a longer conversation · Reading time §Decisions 2 · technical detail happens there, outside readurlist (stage 15).
+**Takeaway** — one to three lines you keep from a read: what changed in your view, or the idea and where it fits · Reading time §Decisions 4 · what readurlist keeps after a read, by topic (stages 15, 16).
+**Track** — how an item is read, by purpose: a paper gets a gist first; an essay is read until you have what you need · Reading time §Decisions 1 · replaces length as what decides how an item is offered (stages 14, 17).
+
 ## Check log
 
 | Stage | What the owner explained back or predicted | Confirmed against | Date |
@@ -459,6 +623,12 @@ Before any feature work, dev and live are separated: the live worker, bot, datab
 | 11 arXiv papers get their real length | During the live one-off fix, a paper's PDF came back "404 Not Found" (2608.00858). Owner looked it up: "Data-Driven Measures of High-Frequency - it is withdrawn by the author", and its card on All: "short 1min". Matches: no PDF, so the abstract's count is kept (stage 11 (a) Detail). | Stage 11 (a) Detail; live run output | 2026-11-01 |
 | 12 Papers from other sites get their real length | Owner: "stage 12 extends what we did for arxiv to other site where there is a tagged pdf paper". Matches: same rules as stage 11 (length from the PDF, summary from the page, page count kept if the PDF fails), for any page with a `citation_pdf_url` tag. Added: papers already saved are rechecked once, Short ones only. | Stage 12 (a), (b) | 2026-11-01 |
 | 13 The same page is saved once | Owner: "fixes duplicates saved due to near variates of the same url". Matches: a link already saved under another form (http/https, "www.", trailing slash) is not saved again. Added: punctuation after a pasted link, such as the `)` on one Nature copy, is dropped; the two extra Nature items are removed on live after the deploy. | Stage 13 (a), (b) | 2026-11-30 |
+| 14 Papers get a gist | Owner: "Gist is a writeup produced by openai (layer anthropic) that explains to me the user the main concept behind the paper, why it matters." Matches, with the four parts and about 800 words added. Prediction, a Nature page whose PDF is refused: "without access to the pdf, there is no gist"; this differed from Q10's gist from the page, and the owner chose it ("Should go to unfetched"), so the stage now sends such papers to Unfetched for an upload, with a Telegram alert. Owner's own test, an abstract page that loads with its full text bot-blocked: answered as stage 14 (e) for a page with a PDF tag; a page with no tag is marked by the word "paper" in Telegram or a website button (owner: "Your proposal works"). | Stage 14; Reading time §Decisions 1, 2, 6; Q10, Q12 | 2026-12-11 |
+| 15 After a read: done, go deeper or later | Owner: "Done saves a takeaway of 1–3 lines. Go deeper opens Claude with the link and a starting prompt. Later keeps the item." Prediction, an hour in Claude after Go deeper: "Takeaway might be summarised in claude. Will have to pasted into readurlist". Matches: the starting prompt asks Claude to draft the takeaway, and you paste it into Done's box, where it's saved with the item and its topic. Added: the takeaway is optional (Q13), and going deeper counts for stage 19. | Stage 15; Reading time §Decisions 2, 3, 4; Q13 | 2026-12-11 |
+| 16 Takeaways by topic, with search | Owner: "A page per topic listing its takeaways, and a search box." Prediction, the attention paper with topics "transformers" and "attention": "Transformers and attention would show the paper. Would type transformers or attention to find it". Differed from the draft (one topic per takeaway; search on takeaways and titles only, so "transformers" could find nothing); the owner chose the picture in the prediction and a wider search ("Search should be wider"; "Yes" to summaries and gists). | Stage 16; Reading time §Decisions 4 | 2026-12-11 |
+| 17 A daily budget instead of 3 short + 1 long | Owner: "30 minutes, 1 hour or paused. A gist counts as 15 minutes and an essay as its reading time." Prediction, 1 hour with 2 papers with gists, 1 waiting for its PDF, essays of 40 and 8 minutes: "The unfetched paper will not be on the list. Either the 40min essay or the 2 papers with gists will be on the list but not both at the same time. The 8min essay will be in". Right on the waiting paper and on the 70-minute clash. Corrected: the list takes items highest score first, each that still fits, so the 40-minute essay and one gist (55 minutes) is also possible, and then the 8-minute essay doesn't fit. Owner asked whether an hour on Go deeper with the rest untouched is on budget: yes (Q16); untouched items aren't overdue. The suggested deep conversation was dropped (owner: "Drop"). | Stage 17; Reading time §Decisions 1, 7; Q14, Q16 | 2026-12-11 |
+| 18 Letting go of what you won't read | Owner: "Items passed over for months are suggested for archiving, and you confirm each one." Prediction, on 2026-12-11, an essay saved 2026-08-20 and a paper saved 2026-07-01 with Later on 2026-11-30: "Essay is slated for archive, to be confirmed by me. Paper has its clock reset on later button press. Find it under archives tab". Right on both items; the draft had no Archive tab (archived items stayed in All). The owner then saw archive and skip do the same job, so there's no archive: suggestions are an "Unread 3+ months" filter in All with Skip and Keep ("Sounds right"). Owner asked what a Done paper becomes: read, in All under Read, not skipped. | Stage 18; Reading time §Decisions 8; Q15 | 2026-12-11 |
+| 19 Is it working: days on budget and takeaways | Owner: "A day on budget is a day that isn't paused where at least one item marked Done or Go deeper. Working means at least half of the week's budget days were on budget. Takeaways show as a count beside it, with no pass mark. Paused days don't count either way." Prediction, Mon–Fri at 30 minutes, weekend paused, Done on Mon and Tue, Go deeper on Thu, nothing Wed or Fri, 1 takeaway: "On budget 3/5 = passed as working". Matches: the line reads "3 of 5 days on budget · 1 takeaway", and 3 of 5 is at least half. | Stage 19; Reading time §Decisions 9; Q16 | 2026-12-11 |
 | 2–10 Deploy order (changed 2026-10-31) | Stage 4 merged an hour before its effort column is added to the live database: "the website will display errors when looking for the non-existent effort column in that hour". Matches; added: the live worker keeps running fine that hour because it only gets the new code at `git pull` and restart; done the right way round, the old site and worker simply ignore the new column until the merge, so nothing breaks. Covers the Deploy tasks and `Changed:` lines of stages 2–10; stage 1 changed only its dependency on stage 0, covered by the stage 0 row. | R-0009 §What "apart" means, §On the map; owner's deploy-order rule of 2026-10-31 | 2026-10-31 |
 
 ## Code overlay
