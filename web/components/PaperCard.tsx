@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { nextForPaper, uploadPaperPdf, type PaperState } from "@/app/actions";
+import { markItemNotPaper, nextForPaper, uploadPaperPdf, type PaperState } from "@/app/actions";
 import { paperReason } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
@@ -37,6 +37,10 @@ export function PaperCard({ item }: { item: ItemRow }) {
   );
   const [releaseState, releaseAction, releasePending] = useActionState(
     nextForPaper.bind(null, item.id, "release"),
+    INITIAL,
+  );
+  const [essayState, essayAction, essayPending] = useActionState(
+    markItemNotPaper.bind(null, item.id),
     INITIAL,
   );
 
@@ -91,7 +95,12 @@ export function PaperCard({ item }: { item: ItemRow }) {
             ) : null}
           </form>
         ) : null}
-        <Errors states={[uploadState, retryState, releaseState]} />
+        <form action={essayAction}>
+          <button type="submit" className="btn btn-secondary" disabled={essayPending}>
+            {essayPending ? "Changing…" : "Not a paper"}
+          </button>
+        </form>
+        <Errors states={[uploadState, retryState, releaseState, essayState]} />
       </div>
     </article>
   );

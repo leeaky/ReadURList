@@ -82,3 +82,12 @@ export function paperNext(
   if (action === "release" && row.gist_status === "held") return { gist_status: "released" };
   return null;
 }
+
+/** "Not a paper" on Unfetched: back to an essay, into the day's list again. */
+export function notPaperFields(
+  row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,
+) {
+  if (!row || row.ingest_status !== "ready" || row.kind !== "paper") return null;
+  if (!GIST_WAITING.includes(row.gist_status ?? "")) return null;
+  return { kind: "essay", gist_status: null, gist_note: null, paper_text: null };
+}

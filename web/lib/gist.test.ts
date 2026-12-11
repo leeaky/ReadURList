@@ -5,6 +5,7 @@ import {
   gistSections,
   isPaperWaiting,
   markPaperFields,
+  notPaperFields,
   onTodayList,
   paperNext,
   paperReason,
@@ -135,5 +136,25 @@ describe("Retry and Release on a paper (stage 14 (f))", () => {
       paperReason({ gist_status: "held", gist_note: "held: looks like it instructs the AI (override instructions)" }),
       "Held: looks like it instructs the AI (override instructions). Release to write the gist anyway.",
     );
+  });
+});
+
+describe("Not a paper (stage 14 UX review)", () => {
+  it("turns a waiting paper back into an essay and clears its gist state", () => {
+    for (const status of ["waiting_pdf", "failed", "held", "queued", "released"]) {
+      assert.deepEqual(notPaperFields({ ingest_status: "ready", kind: "paper", gist_status: status }), {
+        kind: "essay",
+        gist_status: null,
+        gist_note: null,
+        paper_text: null,
+      });
+    }
+  });
+
+  it("leaves a paper with a gist, an essay or a stub alone", () => {
+    assert.equal(notPaperFields({ ingest_status: "ready", kind: "paper", gist_status: "done" }), null);
+    assert.equal(notPaperFields({ ingest_status: "ready", kind: "essay", gist_status: null }), null);
+    assert.equal(notPaperFields({ ingest_status: "held", kind: "paper", gist_status: null }), null);
+    assert.equal(notPaperFields(null), null);
   });
 });
