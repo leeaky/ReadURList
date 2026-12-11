@@ -1105,3 +1105,22 @@ section + section .section-title {
   padding-top: var(--space-3);
   font-size: 13px;
 }
+
+/* Stage 14: a paper's gist page. */
+.gist {
+  max-width: 68ch;
+}
+
+.gist-part + .gist-part {
+  margin-top: var(--space-4);
+}
+
+.gist-part p {
+  line-height: 1.6;
+  margin: 0 0 var(--space-2);
+}
+
+.article-gist-link {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+}

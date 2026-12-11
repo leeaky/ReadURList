@@ -3,8 +3,16 @@ from __future__ import annotations
 from readurlist.config import Settings
 from readurlist.db import Item, get_session
 from readurlist.effort import word_count
-from readurlist.ingest.arxiv import PAPER_STAND_IN_WORDS, abs_url, arxiv_id, paper_word_count, pdf_word_count
+from readurlist.ingest.arxiv import (
+    PAPER_STAND_IN_WORDS,
+    abs_url,
+    arxiv_id,
+    paper_text,
+    paper_word_count,
+    pdf_word_count,
+)
 from readurlist.ingest.extract import ExtractError, FetchError, extract_article, same_page_urls
+from readurlist.ingest.gist import GistHeld, OutOfCredits, failure_reason, gist_writer, write_gist
 from readurlist.ingest.summarize import summarize_article
 from readurlist.ingest.untrusted import assess
 from readurlist.llm.base import LLMProvider
@@ -17,6 +25,16 @@ INGEST_PENDING_BODY = "pending_body"
 INGEST_HELD = "held"
 INGEST_RELEASED = "released"
 NOT_AVAILABLE = "not available"
+
+# Stage 14: a paper's gist.
+GIST_DONE = "done"
+GIST_WAITING_PDF = "waiting_pdf"  # PDF blocked or none found: waits on Unfetched for an upload
+GIST_FAILED = "failed"  # the writer failed; shows its reason and a Retry
+GIST_HELD = "held"  # the paper trips the tripwire; waits for Release
+GIST_QUEUED = "queued"  # an upload, a Retry or "This is a paper": written at the next daily run
+GIST_RELEASED = "released"  # a held paper you released: written without the tripwire
+# A paper waits on Unfetched, out of the day's list, until its gist is done.
+GIST_WAITING = (GIST_WAITING_PDF, GIST_FAILED, GIST_HELD, GIST_QUEUED, GIST_RELEASED)
 
 
 def held_note(signals: list[str]) -> str:
@@ -36,6 +54,8 @@ def _save_stub(
     note_clean: str | None,
     status: str = INGEST_PENDING_BODY,
     text: str = "",
+    pdf_url: str | None = None,
+    paper: bool = False,
 ) -> tuple[Item, bool]:
     session = get_session()
     try:
@@ -54,6 +74,9 @@ def _save_stub(
             priority=3,
             note=note if status == INGEST_HELD else (note_clean or note),
             ingest_status=status,
+            # Stage 14: a paper known before its text is read stays a paper (no kind yet otherwise).
+            kind="paper" if (paper or pdf_url) else None,
+            pdf_url=pdf_url,
         )
         session.add(item)
         session.commit()
@@ -76,11 +99,37 @@ def _paper_words(url: str, paper_id: str | None, pdf_url: str | None) -> int | N
     return None
 
 
+def gist_columns(
+    writer: LLMProvider, settings: Settings, *, url: str, title: str, text: str | None, released: bool = False
+) -> dict:
+    """The gist columns for a paper, from its own text (None: no PDF to read)."""
+    if not text:  # no gist from the page alone (owner, 2026-12-11)
+        return {"gist_status": GIST_WAITING_PDF, "gist_note": None}
+    try:
+        gist = write_gist(writer, model=settings.model_gist, url=url, title=title, text=text, tripwire=not released)
+    except GistHeld as exc:
+        return {"gist_status": GIST_HELD, "gist_note": held_note(exc.signals)}
+    except Exception as exc:
+        return {"gist_status": GIST_FAILED, "gist_note": f"gist failed: {failure_reason(exc)}"}
+    return {"gist_status": GIST_DONE, "gist": gist, "gist_note": None}
+
+
+def _gist(settings: Settings, *, url: str, title: str, pdf_url: str | None) -> dict:
+    """The gist columns for a newly saved paper. No gist is tried while the writer is off."""
+    writer = gist_writer(settings)
+    if writer is None:
+        return {}
+    text = paper_text(pdf_url, page_url=url) if pdf_url else None
+    return gist_columns(writer, settings, url=url, title=title, text=text)
+
+
 def ingest_url(
     url: str,
     llm: LLMProvider,
     settings: Settings,
     note: str | None = None,
+    *,
+    paper: bool = False,
 ) -> tuple[Item, bool]:
     """Fetch, snapshot, persist. Returns (item, created). Dedup skips re-fetch."""
     note_clean = note.strip() if note and note.strip() else None
@@ -102,13 +151,16 @@ def ingest_url(
         session.close()
 
     paper_id = arxiv_id(url)
+    arxiv_pdf = f"https://arxiv.org/pdf/{paper_id}" if paper_id else None
     try:
         # An arXiv link of any form is read from its abstract page.
         title_hint, text, pdf_url = extract_article(abs_url(paper_id) if paper_id else url)
     except FetchError as exc:
-        return _save_stub(url=url, title=url, note=str(exc), note_clean=note_clean)
+        return _save_stub(url=url, title=url, note=str(exc), note_clean=note_clean, pdf_url=arxiv_pdf, paper=paper)
     except ExtractError as exc:
-        return _save_stub(url=url, title=exc.title, note=str(exc), note_clean=note_clean)
+        return _save_stub(
+            url=url, title=exc.title, note=str(exc), note_clean=note_clean, pdf_url=arxiv_pdf, paper=paper
+        )
 
     scan = assess(f"{title_hint}\n{text}")
     if scan.suspicious:
@@ -119,7 +171,13 @@ def ingest_url(
             note_clean=note_clean,
             status=INGEST_HELD,
             text=text,
+            pdf_url=arxiv_pdf or pdf_url,
+            paper=paper,
         )
+
+    if arxiv_pdf:
+        pdf_url = arxiv_pdf
+    is_paper = bool(paper or pdf_url)
 
     vocab = load_vocabulary()
     result = summarize_article(
@@ -142,6 +200,17 @@ def ingest_url(
                 session.refresh(existing)
             session.expunge(existing)
             return existing, False
+    finally:
+        session.close()
+
+    gist = _gist(settings, url=url, title=result.title, pdf_url=pdf_url) if is_paper else {}
+
+    session = get_session()
+    try:
+        existing = _saved(session, url)
+        if existing:
+            session.expunge(existing)
+            return existing, False
 
         item = Item(
             url=url,
@@ -151,10 +220,13 @@ def ingest_url(
             topics=list(result.topics),
             keywords=list(result.keywords),
             extracted_text=text,
-            word_count=_paper_words(url, paper_id, pdf_url) or word_count(text),
+            word_count=_paper_words(url, paper_id, None if paper_id else pdf_url) or word_count(text),
             priority=result.priority,
             note=note_clean,
             ingest_status=INGEST_READY,
+            kind="paper" if is_paper else "essay",
+            pdf_url=pdf_url,
+            **gist,
         )
         session.add(item)
         session.commit()

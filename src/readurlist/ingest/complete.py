@@ -15,6 +15,7 @@ from readurlist.ingest import (
     INGEST_RELEASED,
     held_note,
 )
+from readurlist.ingest.arxiv import arxiv_id
 from readurlist.ingest.summarize import summarize_article
 from readurlist.ingest.untrusted import assess
 from readurlist.llm.base import LLMProvider
@@ -66,6 +67,11 @@ def complete_pending_bodies_sync(llm: LLMProvider, settings: Settings) -> list[I
             row.keywords = list(result.keywords)
             row.priority = result.priority
             row.word_count = word_count(body)
+            # Stage 14: a paper marked on its stub stays one; its gist is written by the daily pass.
+            paper_id = arxiv_id(row.url)
+            if paper_id and not row.pdf_url:
+                row.pdf_url = f"https://arxiv.org/pdf/{paper_id}"
+            row.kind = "paper" if (row.kind == "paper" or row.pdf_url) else "essay"
             row.ingest_status = INGEST_READY
             session.commit()
             session.refresh(row)

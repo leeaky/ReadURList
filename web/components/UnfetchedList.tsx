@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperCard } from "./PaperCard";
 import { HeldCard, UnfetchedCard } from "./UnfetchedCard";
 import { useFilters } from "./AppFrame";
 import { filterItems } from "@/lib/filters";
@@ -11,11 +12,13 @@ function Section({
   items,
   muted,
   held,
+  papers,
 }: {
   title: string;
   items: ItemRow[];
   muted?: boolean;
   held?: boolean;
+  papers?: boolean;
 }) {
   if (items.length === 0) {
     return null;
@@ -25,7 +28,9 @@ function Section({
       <h2 className={muted ? "section-title is-muted" : "section-title"}>{title}</h2>
       <div className="article-list">
         {items.map((item) =>
-          held ? (
+          papers ? (
+            <PaperCard key={item.id} item={item} />
+          ) : held ? (
             <HeldCard key={item.id} item={item} />
           ) : (
             <UnfetchedCard key={item.id} item={item} />
@@ -39,7 +44,7 @@ function Section({
 export function UnfetchedList({ items }: { items: ItemRow[] }) {
   const filters = useFilters();
   const visible = filterItems(items, { ...filters, matchUrl: true });
-  const { held, needsText, saved } = partitionUnfetched(visible);
+  const { papers, held, needsText, saved } = partitionUnfetched(visible);
 
   if (items.length === 0) {
     return <p className="empty">No items waiting for article text.</p>;
@@ -49,6 +54,7 @@ export function UnfetchedList({ items }: { items: ItemRow[] }) {
   }
   return (
     <>
+      <Section title="Papers waiting" items={papers} papers />
       <Section title="Held" items={held} held />
       <Section title="Needs article text" items={needsText} />
       <Section title="Saved for today’s fill-in" items={saved} muted />

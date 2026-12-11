@@ -23,6 +23,17 @@ def effort(words: int) -> tuple[str, int]:
     return label, max(1, round(words / WORDS_PER_MINUTE))
 
 
+# Stage 14: a paper is read through its gist, which the day's budget counts as 15 minutes.
+GIST_MINUTES = 15
+
+
+def kind_label(kind: str | None, words: int | None) -> str:
+    """'Paper · gist 15 min' or 'Essay · 12 min'; an item not yet marked is an essay."""
+    if kind == "paper":
+        return f"Paper · gist {GIST_MINUTES} min"
+    return "Essay" if words is None else f"Essay · {effort(words)[1]} min"
+
+
 def backfill_word_counts() -> int:
     """Set word_count on ready items saved before stage 4. Returns how many changed."""
     session = get_session()

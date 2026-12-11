@@ -43,3 +43,41 @@ def test_held_page_reply_says_held_and_where_to_release(monkeypatch):
     reply = message.replies[-1]
     assert "held" in reply.lower()
     assert "https://readurlist.example/unfetched" in reply
+
+
+def _send(monkeypatch, text):
+    import asyncio
+    from types import SimpleNamespace
+
+    from readurlist.bot.handlers import handle_message
+    from readurlist.config import Settings
+
+    settings = Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x")
+    calls: list[tuple[str, dict]] = []
+
+    def fake_ingest(url, llm, s, **kwargs):
+        calls.append((url, kwargs))
+        return SimpleNamespace(ingest_status="ready", title="t", snapshot=""), True
+
+    monkeypatch.setattr("readurlist.bot.handlers.ingest_url", fake_ingest)
+
+    class FakeMessage:
+        async def reply_text(self, text, **kwargs):
+            pass
+
+    message = FakeMessage()
+    message.text = text
+    update = SimpleNamespace(effective_user=SimpleNamespace(id=1), message=message)
+    context = SimpleNamespace(application=SimpleNamespace(bot_data={"settings": settings, "llm": None}))
+    asyncio.run(handle_message(update, context))
+    return calls
+
+
+def test_the_word_paper_marks_every_link_in_the_message(monkeypatch):
+    calls = _send(monkeypatch, "https://example.com/a https://example.com/b Paper")
+    assert calls == [("https://example.com/a", {"paper": True}), ("https://example.com/b", {"paper": True})]
+
+
+def test_paper_inside_a_link_does_not_mark_it(monkeypatch):
+    calls = _send(monkeypatch, "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=1")
+    assert calls == [("https://papers.ssrn.com/sol3/papers.cfm?abstract_id=1", {})]

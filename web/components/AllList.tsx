@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
-import { allHref, effortLabel, matchesLength, type Length } from "@/lib/effort";
+import { allHref, kindCount, kindLabel, matchesKind, type Kind } from "@/lib/effort";
 import { filterItems, type FilterStatus } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
 
@@ -15,10 +15,10 @@ const STATUS_LINKS: { status: FilterStatus; label: string }[] = [
   { status: "skipped", label: "Skipped" },
 ];
 
-const LENGTH_LINKS: { length: Length | null; label: string }[] = [
-  { length: null, label: "Any length" },
-  { length: "short", label: "Short" },
-  { length: "long", label: "Long" },
+const KIND_LINKS: { kind: Kind | null; label: string }[] = [
+  { kind: null, label: "Papers and essays" },
+  { kind: "paper", label: "Paper" },
+  { kind: "essay", label: "Essay" },
 ];
 
 function statusLabel(status: FilterStatus): string {
@@ -32,14 +32,14 @@ function statusLabel(status: FilterStatus): string {
 export function AllList({
   items,
   subjects,
-  length,
+  kind,
 }: {
   items: ItemRow[];
   subjects: string[];
-  length: Length | null;
+  kind: Kind | null;
 }) {
   const filters = useFilters();
-  const visible = filterItems(items, filters).filter((item) => matchesLength(item, length));
+  const visible = filterItems(items, filters).filter((item) => matchesKind(item, kind));
 
   return (
     <>
@@ -47,9 +47,8 @@ export function AllList({
         <h1 className="page-title">All</h1>
         <div className="page-heading-meta">
           <span className="article-count text-muted">
-            {visible.length} articles
+            {kindCount(visible.length, kind)}
             {filters.status ? ` · ${statusLabel(filters.status)}` : ""}
-            {length ? ` · ${length === "short" ? "Short" : "Long"}` : ""}
           </span>
           <Link href="/organize" className="btn btn-secondary">
             Organize
@@ -60,7 +59,7 @@ export function AllList({
         {STATUS_LINKS.map((link) => (
           <Link
             key={link.label}
-            href={allHref(link.status, length)}
+            href={allHref(link.status, kind)}
             className={filters.status === link.status ? "tag tag-accent" : "tag tag-outline"}
             aria-current={filters.status === link.status ? "page" : undefined}
           >
@@ -68,13 +67,13 @@ export function AllList({
           </Link>
         ))}
       </div>
-      <div className="status-chips" aria-label="Length filter">
-        {LENGTH_LINKS.map((link) => (
+      <div className="status-chips" aria-label="Paper or essay">
+        {KIND_LINKS.map((link) => (
           <Link
             key={link.label}
-            href={allHref(filters.status ?? null, link.length)}
-            className={length === link.length ? "tag tag-accent" : "tag tag-outline"}
-            aria-current={length === link.length ? "true" : undefined}
+            href={allHref(filters.status ?? null, link.kind)}
+            className={kind === link.kind ? "tag tag-accent" : "tag tag-outline"}
+            aria-current={kind === link.kind ? "true" : undefined}
           >
             {link.label}
           </Link>
@@ -88,7 +87,7 @@ export function AllList({
             <ItemCard
               key={item.id}
               item={item}
-              readTime={effortLabel(item.word_count)}
+              readTime={kindLabel(item)}
               subjects={subjects}
             />
           ))}

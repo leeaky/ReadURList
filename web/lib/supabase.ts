@@ -26,6 +26,12 @@ export type ItemRow = {
   extracted_text?: string | null;
   note?: string | null;
   word_count?: number | null;
+  // Stage 14: paper or essay, and the paper's gist.
+  kind?: string | null;
+  pdf_url?: string | null;
+  gist?: unknown;
+  gist_status?: string | null;
+  gist_note?: string | null;
 };
 
 export type DailyPickRow = {

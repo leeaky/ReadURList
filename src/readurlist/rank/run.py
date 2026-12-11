@@ -15,7 +15,11 @@ from readurlist.db import (
     Item,
     get_session,
 )
+from readurlist.effort import kind_label
+from readurlist.ingest import GIST_DONE, GIST_HELD, GIST_WAITING, INGEST_HELD, INGEST_PENDING_BODY
 from readurlist.ingest.complete import complete_pending_bodies
+from readurlist.ingest.gist import gist_writer
+from readurlist.ingest.gist_pass import write_due_gists
 from readurlist.llm.base import LLMProvider
 from readurlist.rank.digest import should_send_digest
 from readurlist.rank.score import RankItem, build_day_list
@@ -46,11 +50,12 @@ def persist_ranking(*, now: datetime | None = None) -> list[DailyPick]:
     today = now.date()
     session = get_session()
     try:
-        items = (
-            session.query(Item)
-            .filter(Item.ingest_status == "ready")
-            .all()
-        )
+        items = [
+            item
+            for item in session.query(Item).filter(Item.ingest_status == "ready").all()
+            # A paper stays out of the day's list until its gist is written (stage 14).
+            if item.kind != "paper" or item.gist_status == GIST_DONE
+        ]
         rank_items = [_to_rank_item(i) for i in items]
         by_id = {i.id: i for i in items}
 
@@ -147,6 +152,10 @@ def _record_digest_run(today: date) -> None:
         session.close()
 
 
+CREDITS_MESSAGE = (
+    "OpenAI credits are used up; gists are paused until you add credits."
+)
+
 FALL_CAUSES = {
     "read": "you read it",
     "skipped": "you skipped it",
@@ -165,16 +174,54 @@ def _fall_line(row: FallenOff, item: Item | None) -> str:
 _POINTS = re.compile(r"\s*\(subject \d+ \+ recency \d+ = \d+\)\s*$")
 
 
-def _pick_line(n: int, pick: DailyPick, item: Item) -> str:
+def _pick_line(n: int, pick: DailyPick, item: Item, site_url: str) -> str:
     title = item.title or item.url
     snap = (item.snapshot or "").split("\n")[0]
     if len(snap) > 240:
         snap = snap[:237] + "…"
-    return f"{n}. {title}\n{snap}\nWhy: {_POINTS.sub('', pick.reason)}\n"
+    label = kind_label(item.kind, item.word_count)
+    base = (site_url or "").rstrip("/")
+    if item.kind == "paper" and base:
+        label += f": {base}/gist/{item.id}"  # a paper opens its gist page (stage 14)
+    return f"{n}. {title}\n{label}\n{snap}\nWhy: {_POINTS.sub('', pick.reason)}\n"
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def unfetched_line(session, site_url: str) -> str:
+    """'Unfetched: 7 waiting (3 papers, 2 held, 2 pages to paste): …/unfetched', or '' (stage 14 (g))."""
+    papers = (
+        session.query(Item)
+        .filter(Item.ingest_status == "ready", Item.kind == "paper")
+        .filter(Item.gist_status.in_([s for s in GIST_WAITING if s != GIST_HELD]))
+        .count()
+    )
+    held = (
+        session.query(Item)
+        .filter(
+            (Item.ingest_status == INGEST_HELD)
+            | ((Item.ingest_status == "ready") & (Item.kind == "paper") & (Item.gist_status == GIST_HELD))
+        )
+        .count()
+    )
+    to_paste = session.query(Item).filter(Item.ingest_status == INGEST_PENDING_BODY).count()
+    parts = [
+        _count(papers, "paper", "papers") if papers else "",
+        f"{held} held" if held else "",
+        _count(to_paste, "page to paste", "pages to paste") if to_paste else "",
+    ]
+    total = papers + held + to_paste
+    if not total:
+        return ""
+    base = (site_url or "").rstrip("/")
+    where = f": {base}/unfetched" if base else " on the website"
+    return f"Unfetched: {total} waiting ({', '.join(p for p in parts if p)}){where}"
 
 
 def format_digest(run_on: date, site_url: str) -> str:
-    """The day's list: short section, long section (or where the papers are), fallen off."""
+    """The day's list: short section, long section, fallen off, what waits on Unfetched."""
     session = get_session()
     try:
         picks = (
@@ -188,21 +235,15 @@ def format_digest(run_on: date, site_url: str) -> str:
         lines = ["Today's reads\n"]
         n = 0
         for section, heading in (("short", "Short reads"), ("long", "Long read")):
-            lines.append(heading)
             rows = [p for p in picks if (p.section or "short") == section]
+            if rows:
+                lines.append(heading)
             for pick in rows:
                 item = session.get(Item, pick.item_id)
                 if item is None:
                     continue
                 n += 1
-                lines.append(_pick_line(n, pick, item))
-            if section == "long" and not rows:
-                waiting = (
-                    session.query(Item).filter(Item.ingest_status == "pending_body").count()
-                )
-                base = (site_url or "").rstrip("/")
-                where = f": {base}/unfetched" if base else ""
-                lines.append(f"No long read ready. {waiting} papers are waiting on Unfetched{where}\n")
+                lines.append(_pick_line(n, pick, item, site_url))
         fallen = session.query(FallenOff).filter(FallenOff.run_on == run_on).all()
         if fallen:
             lines.append("Fallen off since the last list")
@@ -210,6 +251,9 @@ def format_digest(run_on: date, site_url: str) -> str:
         if run_on.weekday() == 0:  # Monday: one line on the week before (stage 10)
             stats = week_stats(run_on - timedelta(days=7), run_on - timedelta(days=1))
             lines.append("\n" + week_line(stats))
+        waiting = unfetched_line(session, site_url)
+        if waiting:
+            lines.append("\n" + waiting)
         return "\n".join(lines).strip()
     finally:
         session.close()
@@ -237,6 +281,20 @@ async def run_digest_job(
             await asyncio.to_thread(maybe_consolidate_tags, llm, settings)
         except Exception:
             logger.exception("Tag consolidation failed; continuing with digest")
+
+    try:  # stage 14: papers waiting for a gist get one before ranking
+        writer = gist_writer(settings)
+    except Exception:
+        logger.exception("Gist writer can't be set up; gists skipped, continuing with digest")
+        writer = None
+    if writer is not None:
+        try:
+            run = await asyncio.to_thread(write_due_gists, settings, writer)
+            logger.info("Gists: %s written, %s wait for a PDF, %s failed", run.written, run.waiting, run.failed)
+            if run.out_of_credits:  # one message, not one per paper (stage 14 (f))
+                await bot.send_message(chat_id=settings.telegram_user_id, text=CREDITS_MESSAGE)
+        except Exception:
+            logger.exception("Gist pass failed; continuing with digest")
 
     today = date.today()
     picks = persist_ranking()

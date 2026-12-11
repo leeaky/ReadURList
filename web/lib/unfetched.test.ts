@@ -94,3 +94,18 @@ describe("releaseHeldGuard", () => {
     assert.equal(releaseHeldGuard({ ingest_status: "ready" }), "Item is not held.");
   });
 });
+
+describe("partitionUnfetched with papers (stage 14 (e))", () => {
+  it("puts ready papers waiting for a gist in their own section", () => {
+    const items = [
+      { id: 1, ingest_status: "pending_body", extracted_text: "" },
+      { id: 2, ingest_status: "ready", kind: "paper", gist_status: "waiting_pdf", extracted_text: "abstract" },
+      { id: 3, ingest_status: "held", extracted_text: "x" },
+    ];
+    const { papers, needsText, held, saved } = partitionUnfetched(items);
+    assert.deepEqual(papers.map((i) => i.id), [2]);
+    assert.deepEqual(needsText.map((i) => i.id), [1]);
+    assert.deepEqual(held.map((i) => i.id), [3]);
+    assert.deepEqual(saved, []);
+  });
+});

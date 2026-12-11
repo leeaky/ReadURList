@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 from readurlist.db import mark_item_read, mark_item_skipped
 from readurlist.ingest import INGEST_HELD, INGEST_PENDING_BODY, ingest_url
@@ -9,6 +10,7 @@ from readurlist.ingest.extract import find_urls
 from readurlist.rank.run import run_digest_job
 
 logger = logging.getLogger(__name__)
+PAPER_WORD = re.compile(r"\bpaper\b", re.IGNORECASE)
 
 
 def format_stub_ack(site_url: str, *, prefix: str = "") -> str:
@@ -49,6 +51,11 @@ async def handle_message(update, context) -> None:
 
     text = update.message.text.strip()
     urls = find_urls(text)
+    # Stage 14: the word "paper" outside the links marks every link in the message as a paper.
+    rest = text
+    for url in urls:
+        rest = rest.replace(url, " ")
+    marks = {"paper": True} if PAPER_WORD.search(rest) else {}
 
     if urls:
         total = len(urls)
@@ -56,7 +63,7 @@ async def handle_message(update, context) -> None:
             prefix = f"{index}/{total} " if total > 1 else ""
             await update.message.reply_text(f"{prefix}Saving…")
             try:
-                item, created = await asyncio.to_thread(ingest_url, url, llm, settings)
+                item, created = await asyncio.to_thread(ingest_url, url, llm, settings, **marks)
             except Exception as exc:
                 logger.exception("Ingest failed for %s", url)
                 await update.message.reply_text(f"{prefix}Couldn't save that URL: {exc}")
@@ -77,6 +84,9 @@ async def handle_message(update, context) -> None:
             snapshot = _escape_md(item.snapshot or "")
             status = "" if created else "Already saved.\n"
             ack = f"{prefix}{status}*{title}*\n{snapshot}".strip()
+            paper = _paper_line(item, settings.site_url)
+            if paper:
+                ack += f"\n\n{paper}"
             await update.message.reply_text(ack, parse_mode="Markdown")
         return
 
@@ -163,6 +173,30 @@ async def handle_skip_callback(update, context) -> None:
         await query.answer("Not found")
         return
     await query.answer("Skipped")
+
+
+def _paper_line(item, site_url: str) -> str:
+    """Stage 14: where a saved paper's gist is, or why it has none yet."""
+    if getattr(item, "kind", None) != "paper":
+        return ""
+    base = (site_url or "").rstrip("/")
+    where = f": {base}/unfetched" if base else " on the website"
+    if item.gist_status == "done":
+        return f"Gist: {base}/gist/{item.id}" if base else "Gist ready on the website."
+    if item.gist_status == "waiting_pdf":
+        why = (
+            "The paper's PDF couldn't be downloaded (paywalled or blocked)."
+            if getattr(item, "pdf_url", None)
+            else "No PDF found for this paper."
+        )
+        return f"Saved. {why} Upload it on Unfetched to get its gist{where}"
+    if item.gist_status == "failed":
+        reason = _escape_md((item.gist_note or "").removeprefix("gist failed: "))
+        return f"Gist failed: {reason}. Retried at the next daily run."
+    if item.gist_status == "held":
+        signals = _escape_md((item.gist_note or "").removeprefix("held: "))
+        return f"Gist held: {signals}. Release it{where}"
+    return ""
 
 
 def _escape_md(text: str) -> str:

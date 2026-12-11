@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import {
+  markItemAsPaper,
   sendItemToUnfetched,
   setReadState,
   setSkipState,
@@ -41,6 +43,8 @@ export function ItemCard({
   const toggle = setReadState.bind(null, item.id, !read);
   const skip = setSkipState.bind(null, item.id, true);
   const restore = setSkipState.bind(null, item.id, false);
+  const isPaper = item.kind === "paper";
+  const markPaper = markItemAsPaper.bind(null, item.id);
   const topics = uniqueTopics(item.topics);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -250,6 +254,11 @@ export function ItemCard({
                   ))}
                 </div>
               ) : null}
+              {isPaper && item.gist_status === "done" ? (
+                <Link className="btn btn-primary article-gist-link" href={`/gist/${item.id}`}>
+                  Open the gist
+                </Link>
+              ) : null}
               <a
                 className="article-url"
                 href={item.url}
@@ -283,6 +292,13 @@ export function ItemCard({
                   <button type="button" className="btn btn-secondary" onClick={startEdit}>
                     Edit
                   </button>
+                  {isPaper ? null : (
+                    <form action={markPaper}>
+                      <button type="submit" className="btn btn-secondary">
+                        This is a paper
+                      </button>
+                    </form>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary"

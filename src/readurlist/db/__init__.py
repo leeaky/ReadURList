@@ -16,7 +16,7 @@ from sqlalchemy import (
     create_engine,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
@@ -62,6 +62,14 @@ class Item(Base):
     note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     ingest_status: Mapped[str] = mapped_column(String(32), default="ready")
     word_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Stage 14: paper or essay, and the paper's gist.
+    kind: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    pdf_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    gist: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
+    gist_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    gist_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # An uploaded PDF's text, kept only until the gist is written (stage 14 (e)).
+    paper_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     similar_to_item_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("items.id"), nullable=True
     )
@@ -165,6 +173,12 @@ def _migrate_sqlite(engine) -> None:
             "skipped_at": "ALTER TABLE items ADD COLUMN skipped_at DATETIME",
             "word_count": "ALTER TABLE items ADD COLUMN word_count INTEGER",
             "restored_at": "ALTER TABLE items ADD COLUMN restored_at DATETIME",
+            "kind": "ALTER TABLE items ADD COLUMN kind VARCHAR(16)",
+            "pdf_url": "ALTER TABLE items ADD COLUMN pdf_url TEXT",
+            "gist": "ALTER TABLE items ADD COLUMN gist JSON",
+            "gist_status": "ALTER TABLE items ADD COLUMN gist_status VARCHAR(16)",
+            "gist_note": "ALTER TABLE items ADD COLUMN gist_note TEXT",
+            "paper_text": "ALTER TABLE items ADD COLUMN paper_text TEXT",
         }
         for name, sql in alters.items():
             if name not in columns:

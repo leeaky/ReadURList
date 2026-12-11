@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     model_ingest: str = "openai/gpt-oss-120b"
 
+    # Stage 14: the gist writer, off until the provider's key is set. Model chosen
+    # from the trial (owner, 2026-12-11: "astra is better").
+    gist_provider: str = "openai"
+    model_gist: str = "gpt-6.2-astra"
+    openai_api_key: str = ""
+
     database_url: str = "sqlite:///./data/readurlist.db"
 
     digest_hour: int = 8

@@ -1,14 +1,20 @@
-// Today page wording (build map stage 7). Reading time matches the worker's
-// effort rule: about 230 words a minute (src/readurlist/effort.py).
-const WORDS_PER_MINUTE = 230;
-
-export function readingTime(words: number | null | undefined): string | null {
-  if (words == null) return null;
-  return `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`;
-}
-
+// Today page wording (build map stage 7).
 export function reasonWords(reason: string): string {
   return reason.replace(/\s*\(subject \d+ \+ recency \d+ = \d+\)\s*$/, "");
+}
+
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Under an empty Long read: what waits on Unfetched (stage 14). */
+export function noLongReadLine(papers: number, pages: number): string {
+  if (papers + pages === 0) return "No long read ready.";
+  const parts = [
+    papers ? count(papers, "paper", "papers") : "",
+    pages ? count(pages, "page to paste", "pages to paste") : "",
+  ].filter(Boolean);
+  return `No long read ready. ${papers + pages} waiting on Unfetched (${parts.join(", ")}).`;
 }
 
 export function pointsLine(
