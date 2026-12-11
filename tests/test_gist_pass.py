@@ -127,8 +127,7 @@ class NoCredits(Exception):
 
 
 CREDITS_MESSAGE = (
-    "OpenAI credits are used up; gists are paused. "
-    "Switch the gist writer to Anthropic in the settings."
+    "OpenAI credits are used up; gists are paused until you add credits."
 )
 
 

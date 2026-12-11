@@ -153,8 +153,7 @@ def _record_digest_run(today: date) -> None:
 
 
 CREDITS_MESSAGE = (
-    "OpenAI credits are used up; gists are paused. "
-    "Switch the gist writer to Anthropic in the settings."
+    "OpenAI credits are used up; gists are paused until you add credits."
 )
 
 FALL_CAUSES = {

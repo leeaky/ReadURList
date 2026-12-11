@@ -75,7 +75,7 @@ def report(run: GistRun) -> str:
     if run.failed:
         text += f" Failed: {run.failed} (retried by the daily job)."
     if run.out_of_credits:
-        text += f" {OutOfCredits()}: the rest wait; switch the gist writer, then run this again."
+        text += f" {OutOfCredits()}: the rest wait; add credits, then run this again."
     return text
 
 
