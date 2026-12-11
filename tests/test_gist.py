@@ -194,7 +194,7 @@ def test_a_failed_gist_is_kept_with_its_reason(tmp_path, monkeypatch):
     item, _ = _save(tmp_path, monkeypatch, "https://arxiv.org/abs/1706.03762", writer=writer)
     assert item.ingest_status == "ready"  # the save itself still works
     assert item.gist_status == "failed"
-    assert "service unavailable" in item.gist_note
+    assert item.gist_note == "gist failed: Something went wrong (service unavailable)"
 
 
 def test_an_answer_outside_the_shape_is_a_failed_gist(tmp_path, monkeypatch):
@@ -288,3 +288,26 @@ def test_a_pasted_page_that_is_not_a_paper_becomes_an_essay(tmp_path, monkeypatc
     session.close()
     (done,) = _complete(db)
     assert done.kind == "essay"
+
+
+# --- plain reasons for a failed gist (UX review, finding 2) ---------------------
+
+
+def test_failure_reasons_are_plain_language():
+    import httpx
+    from openai import APIConnectionError, APIStatusError
+
+    from readurlist.ingest.gist import OutOfCredits, failure_reason
+
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    overloaded = APIStatusError("The server is overloaded", response=httpx.Response(503, request=request),
+                                body={"error": {"message": "The server is overloaded"}})
+    assert failure_reason(overloaded) == "OpenAI was unavailable (503)"
+    assert failure_reason(APIConnectionError(request=request)) == "OpenAI could not be reached"
+    assert failure_reason(OutOfCredits()) == "OpenAI credits are used up"
+    assert failure_reason(AnswerRejected("gist part builds_on is missing or empty")) == (
+        "The gist came back incomplete (missing: what it builds on or challenges)"
+    )
+    assert failure_reason(AnswerRejected("gist is 1500 words, over 1200")) == "The gist came back too long (1500 words)"
+    assert failure_reason(AnswerRejected("gist is not JSON")) == "The gist came back in the wrong shape"
+    assert failure_reason(RuntimeError("disk full")) == "Something went wrong (disk full)"

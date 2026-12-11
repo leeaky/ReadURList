@@ -92,8 +92,11 @@ describe("Papers waiting on Unfetched (stage 14 (e))", () => {
     assert.equal(paperReason({ gist_status: "waiting_pdf", pdf_url: null }), "No PDF found: upload it");
     assert.equal(paperReason({ gist_status: "queued" }), "Gist is written at the next daily run");
     assert.equal(paperReason({ gist_status: "released" }), "Gist is written at the next daily run");
-    assert.equal(paperReason({ gist_status: "failed", gist_note: "gist failed: timeout" }), "gist failed: timeout");
-    assert.equal(paperReason({ gist_status: "failed", gist_note: null }), "gist failed");
+    assert.equal(
+      paperReason({ gist_status: "failed", gist_note: "gist failed: OpenAI was unavailable (503)" }),
+      "Gist failed: OpenAI was unavailable (503). Retried at the next daily run.",
+    );
+    assert.equal(paperReason({ gist_status: "failed", gist_note: null }), "Gist failed. Retried at the next daily run.");
   });
 
   it("takes an upload for a paper waiting for its PDF or whose gist failed", () => {
@@ -130,7 +133,7 @@ describe("Retry and Release on a paper (stage 14 (f))", () => {
   it("shows a held paper's matched phrases next to Release", () => {
     assert.equal(
       paperReason({ gist_status: "held", gist_note: "held: looks like it instructs the AI (override instructions)" }),
-      "held: looks like it instructs the AI (override instructions)",
+      "Held: looks like it instructs the AI (override instructions). Release to write the gist anyway.",
     );
   });
 });

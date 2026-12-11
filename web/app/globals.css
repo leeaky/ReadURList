@@ -1111,6 +1111,10 @@ section + section .section-title {
   max-width: 68ch;
 }
 
+.gist-part + .gist-part {
+  margin-top: var(--space-4);
+}
+
 .gist-part p {
   line-height: 1.6;
   margin: 0 0 var(--space-2);

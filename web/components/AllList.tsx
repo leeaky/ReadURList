@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
-import { allHref, kindLabel, matchesKind, type Kind } from "@/lib/effort";
+import { allHref, kindCount, kindLabel, matchesKind, type Kind } from "@/lib/effort";
 import { filterItems, type FilterStatus } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
 
@@ -47,9 +47,8 @@ export function AllList({
         <h1 className="page-title">All</h1>
         <div className="page-heading-meta">
           <span className="article-count text-muted">
-            {visible.length} articles
+            {kindCount(visible.length, kind)}
             {filters.status ? ` · ${statusLabel(filters.status)}` : ""}
-            {kind ? ` · ${kind === "paper" ? "Paper" : "Essay"}` : ""}
           </span>
           <Link href="/organize" className="btn btn-secondary">
             Organize

@@ -177,3 +177,21 @@ def test_a_failed_save_says_why():
 
     columns = gist_columns(GistLLM(error=NoCredits()), SETTINGS, url="u", title="t", text=PAPER_TEXT)
     assert columns == {"gist_status": "failed", "gist_note": "gist failed: OpenAI credits are used up"}
+
+
+def test_a_gist_writer_that_cannot_be_built_does_not_stop_the_daily_list(tmp_path, monkeypatch):
+    import asyncio
+
+    from readurlist.rank import run as rank_run
+
+    init_db(f"sqlite:///{tmp_path / 't.db'}")
+    _add("https://example.com/e", kind="essay", pdf_url=None)
+
+    def broken(settings):
+        raise ValueError("gist provider 'anthropic' isn't built yet; use 'openai'")
+
+    monkeypatch.setattr(rank_run, "gist_writer", broken)
+    bot = FakeBot()
+    settings = Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x", database_url="sqlite://")
+    assert asyncio.run(rank_run.run_digest_job(bot, settings))  # type: ignore[arg-type]
+    assert "Today's reads" in bot.sent[-1]

@@ -27,8 +27,14 @@ export function effortLabel(words: number | null | undefined): string | null {
 export type Kind = "paper" | "essay";
 export const GIST_MINUTES = 15;
 
-export function kindLabel(item: { kind?: string | null; word_count?: number | null }): string {
-  if (item.kind === "paper") return `Paper · gist ${GIST_MINUTES} min`;
+export function kindLabel(item: {
+  kind?: string | null;
+  gist_status?: string | null;
+  word_count?: number | null;
+}): string {
+  if (item.kind === "paper") {
+    return item.gist_status === "done" ? `Paper · gist ${GIST_MINUTES} min` : "Paper · gist waiting";
+  }
   return item.word_count == null ? "Essay" : `Essay · ${readingMinutes(item.word_count)} min`;
 }
 
@@ -40,6 +46,11 @@ export function matchesKind(item: { kind?: string | null }, kind: Kind | null): 
 
 export function kindFromParam(value: string | undefined): Kind | null {
   return value === "paper" || value === "essay" ? value : null;
+}
+
+export function kindCount(n: number, kind: Kind | null): string {
+  const [one, many] = kind === "paper" ? ["paper", "papers"] : kind === "essay" ? ["essay", "essays"] : ["article", "articles"];
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 export function allHref(status: FilterStatus, kind: Kind | null): string {

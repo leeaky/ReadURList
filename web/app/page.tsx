@@ -141,7 +141,8 @@ export default async function TodayPage() {
       <TodayList
         picks={picks}
         fallen={fallen}
-        waitingOnUnfetched={(waiting.count ?? 0) + (papersWaiting.count ?? 0)}
+        waitingPapers={papersWaiting.count ?? 0}
+        waitingPages={waiting.count ?? 0}
         subjects={subjects}
       />
       <section className="today-section week-panel" aria-label="Is it working?">

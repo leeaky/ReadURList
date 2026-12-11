@@ -5,7 +5,7 @@ import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
 import { itemMatchesFilter } from "@/lib/filters";
 import { kindLabel } from "@/lib/effort";
-import { fallenOffWords, pointsLine, reasonWords, splitSections } from "@/lib/today";
+import { fallenOffWords, noLongReadLine, pointsLine, reasonWords, splitSections } from "@/lib/today";
 import type { ItemRow } from "@/lib/supabase";
 
 export type TodayPick = {
@@ -29,12 +29,14 @@ export type FallenOff = {
 export function TodayList({
   picks,
   fallen,
-  waitingOnUnfetched,
+  waitingPapers,
+  waitingPages,
   subjects,
 }: {
   picks: TodayPick[];
   fallen: FallenOff[];
-  waitingOnUnfetched: number;
+  waitingPapers: number;
+  waitingPages: number;
   subjects: string[];
 }) {
   const filters = useFilters();
@@ -80,8 +82,13 @@ export function TodayList({
           cards(long)
         ) : (
           <p className="empty">
-            No long read ready. {waitingOnUnfetched} papers are waiting on{" "}
-            <Link href="/unfetched">Unfetched</Link>.
+            {noLongReadLine(waitingPapers, waitingPages)}
+            {waitingPapers + waitingPages > 0 ? (
+              <>
+                {" "}
+                <Link href="/unfetched">Open Unfetched</Link>
+              </>
+            ) : null}
           </p>
         )}
       </section>

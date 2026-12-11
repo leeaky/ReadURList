@@ -12,7 +12,7 @@ from readurlist.ingest.arxiv import (
     pdf_word_count,
 )
 from readurlist.ingest.extract import ExtractError, FetchError, extract_article, same_page_urls
-from readurlist.ingest.gist import GistHeld, OutOfCredits, gist_writer, write_gist
+from readurlist.ingest.gist import GistHeld, OutOfCredits, failure_reason, gist_writer, write_gist
 from readurlist.ingest.summarize import summarize_article
 from readurlist.ingest.untrusted import assess
 from readurlist.llm.base import LLMProvider
@@ -110,7 +110,7 @@ def gist_columns(
     except GistHeld as exc:
         return {"gist_status": GIST_HELD, "gist_note": held_note(exc.signals)}
     except Exception as exc:
-        return {"gist_status": GIST_FAILED, "gist_note": f"gist failed: {exc}"[:500]}
+        return {"gist_status": GIST_FAILED, "gist_note": f"gist failed: {failure_reason(exc)}"}
     return {"gist_status": GIST_DONE, "gist": gist, "gist_note": None}
 
 

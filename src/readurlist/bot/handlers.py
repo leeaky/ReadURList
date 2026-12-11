@@ -184,13 +184,15 @@ def _paper_line(item, site_url: str) -> str:
     if item.gist_status == "done":
         return f"Gist: {base}/gist/{item.id}" if base else "Gist ready on the website."
     if item.gist_status == "waiting_pdf":
-        return (
-            "Saved. The paper's PDF couldn't be downloaded (paywalled or blocked). "
-            f"Upload it on Unfetched to get its gist{where}"
+        why = (
+            "The paper's PDF couldn't be downloaded (paywalled or blocked)."
+            if getattr(item, "pdf_url", None)
+            else "No PDF found for this paper."
         )
+        return f"Saved. {why} Upload it on Unfetched to get its gist{where}"
     if item.gist_status == "failed":
         reason = _escape_md((item.gist_note or "").removeprefix("gist failed: "))
-        return f"Gist failed: {reason}. It's retried at the next daily run."
+        return f"Gist failed: {reason}. Retried at the next daily run."
     if item.gist_status == "held":
         signals = _escape_md((item.gist_note or "").removeprefix("held: "))
         return f"Gist held: {signals}. Release it{where}"

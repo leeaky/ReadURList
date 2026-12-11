@@ -118,6 +118,7 @@ export async function markItemAsPaper(itemId: number) {
   }
   revalidateCorpus();
   revalidatePath("/unfetched");
+  redirect("/unfetched"); // shows where it went: Papers waiting
 }
 
 export type UpdateItemMetadataState =

@@ -283,8 +283,12 @@ async def run_digest_job(
         except Exception:
             logger.exception("Tag consolidation failed; continuing with digest")
 
-    writer = gist_writer(settings)
-    if writer is not None:  # stage 14: papers waiting for a gist get one before ranking
+    try:  # stage 14: papers waiting for a gist get one before ranking
+        writer = gist_writer(settings)
+    except Exception:
+        logger.exception("Gist writer can't be set up; gists skipped, continuing with digest")
+        writer = None
+    if writer is not None:
         try:
             run = await asyncio.to_thread(write_due_gists, settings, writer)
             logger.info("Gists: %s written, %s wait for a PDF, %s failed", run.written, run.waiting, run.failed)

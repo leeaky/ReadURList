@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   fallenOffWords,
+  noLongReadLine,
   pointsLine,
   reasonWords,
   splitSections,
@@ -63,5 +64,17 @@ describe("Fallen off", () => {
       fallenOffWords({ cause: "gone", points_before: 50, points_after: null }).cause,
       "no longer in the pile",
     );
+  });
+});
+
+describe("no long read line (stage 14 UX review)", () => {
+  it("counts papers and pages to paste apart, in plain words", () => {
+    assert.equal(noLongReadLine(2, 1), "No long read ready. 3 waiting on Unfetched (2 papers, 1 page to paste).");
+    assert.equal(noLongReadLine(1, 0), "No long read ready. 1 waiting on Unfetched (1 paper).");
+    assert.equal(noLongReadLine(0, 2), "No long read ready. 2 waiting on Unfetched (2 pages to paste).");
+  });
+
+  it("says only that there is no long read when nothing waits", () => {
+    assert.equal(noLongReadLine(0, 0), "No long read ready.");
   });
 });

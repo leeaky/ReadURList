@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppFrame } from "@/components/AppFrame";
-import { gistSections } from "@/lib/gist";
+import { kindLabel } from "@/lib/effort";
+import { gistSections, paperReason } from "@/lib/gist";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function GistPage({ params }: { params: Promise<{ id: strin
   }
   const { data: item, error } = await supabaseAdmin()
     .from("items")
-    .select("id, url, title, kind, gist, gist_status")
+    .select("id, url, title, kind, pdf_url, gist, gist_status, gist_note")
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -30,14 +31,15 @@ export default async function GistPage({ params }: { params: Promise<{ id: strin
     <AppFrame current="/gist" showSidebar={false} facetItems={[]}>
       <h1 className="page-title">{item.title || item.url}</h1>
       <p className="page-blurb text-muted">
-        Paper · gist 15 min ·{" "}
+        {kindLabel(item)} ·{" "}
         <a href={item.url} target="_blank" rel="noopener noreferrer">
           Open the paper
         </a>
       </p>
       {sections.length === 0 ? (
         <p className="empty">
-          No gist yet. It waits on <Link href="/unfetched">Unfetched</Link>.
+          No gist yet. {paperReason(item) || "It is written at the next daily run."}{" "}
+          <Link href="/unfetched">Open Unfetched</Link>
         </p>
       ) : (
         <div className="gist">

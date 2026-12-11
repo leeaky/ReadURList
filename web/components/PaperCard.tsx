@@ -51,10 +51,26 @@ export function PaperCard({ item }: { item: ItemRow }) {
           {item.url}
         </a>
         <p className="article-note text-muted">{paperReason(item)}</p>
+        <div className="article-date text-muted">Added {(item.created_at || "").slice(0, 10)}</div>
       </div>
       <div className="article-actions">
+        {status === "failed" ? (
+          <form action={retryAction}>
+            <button type="submit" className="btn btn-primary" disabled={retryPending}>
+              {retryPending ? "Retrying…" : "Retry"}
+            </button>
+          </form>
+        ) : null}
+        {status === "held" ? (
+          <form action={releaseAction}>
+            <button type="submit" className="btn btn-primary" disabled={releasePending}>
+              {releasePending ? "Releasing…" : "Release"}
+            </button>
+          </form>
+        ) : null}
         {canUpload ? (
           <form action={uploadAction} className="article-actions">
+            {status === "failed" ? <span className="text-muted">or upload the PDF:</span> : null}
             <input
               ref={fileRef}
               className="visually-hidden"
@@ -68,23 +84,11 @@ export function PaperCard({ item }: { item: ItemRow }) {
             <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
               {pdfName || "Choose PDF"}
             </button>
-            <button type="submit" className="btn btn-primary" disabled={uploadPending || !pdfName}>
-              {uploadPending ? "Uploading…" : "Upload PDF"}
-            </button>
-          </form>
-        ) : null}
-        {status === "failed" ? (
-          <form action={retryAction}>
-            <button type="submit" className="btn btn-primary" disabled={retryPending}>
-              {retryPending ? "Retrying…" : "Retry"}
-            </button>
-          </form>
-        ) : null}
-        {status === "held" ? (
-          <form action={releaseAction}>
-            <button type="submit" className="btn btn-primary" disabled={releasePending}>
-              {releasePending ? "Releasing…" : "Release"}
-            </button>
+            {pdfName ? (
+              <button type="submit" className="btn btn-primary" disabled={uploadPending}>
+                {uploadPending ? "Uploading…" : "Upload PDF"}
+              </button>
+            ) : null}
           </form>
         ) : null}
         <Errors states={[uploadState, retryState, releaseState]} />

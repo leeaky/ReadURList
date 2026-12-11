@@ -45,8 +45,14 @@ export function paperReason(item: {
     case "queued":
     case "released":
       return "Gist is written at the next daily run";
-    case "failed":
-      return item.gist_note || "gist failed";
+    case "failed": {
+      const reason = (item.gist_note || "").replace(/^gist failed:\s*/, "");
+      return reason ? `Gist failed: ${reason}. Retried at the next daily run.` : "Gist failed. Retried at the next daily run.";
+    }
+    case "held": {
+      const signals = (item.gist_note || "").replace(/^held:\s*/, "");
+      return `Held: ${signals || "looks like it instructs the AI"}. Release to write the gist anyway.`;
+    }
     default:
       return item.gist_note || "";
   }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { READY_CORPUS_SELECT } from "./corpus.ts";
-import { allHref, effortLabel, effortOf, kindFromParam, kindLabel, matchesKind } from "./effort.ts";
+import { allHref, effortLabel, effortOf, kindCount, kindFromParam, kindLabel, matchesKind } from "./effort.ts";
 
 describe("effort label", () => {
   it("is short under 15 minutes at 230 words a minute, long from 15", () => {
@@ -24,7 +24,9 @@ describe("effort label", () => {
 
 describe("paper or essay (stage 14)", () => {
   it("labels a paper by its gist and an essay by its reading time", () => {
-    assert.equal(kindLabel({ kind: "paper", word_count: 9000 }), "Paper · gist 15 min");
+    assert.equal(kindLabel({ kind: "paper", gist_status: "done", word_count: 9000 }), "Paper · gist 15 min");
+    assert.equal(kindLabel({ kind: "paper", gist_status: "waiting_pdf" }), "Paper · gist waiting");
+    assert.equal(kindLabel({ kind: "paper", gist_status: null }), "Paper · gist waiting");
     assert.equal(kindLabel({ kind: "essay", word_count: 2760 }), "Essay · 12 min");
     assert.equal(kindLabel({ kind: null, word_count: 230 }), "Essay · 1 min");
     assert.equal(kindLabel({ kind: "essay", word_count: null }), "Essay");
@@ -53,6 +55,13 @@ describe("paper or essay (stage 14)", () => {
     assert.equal(kindFromParam("essay"), "essay");
     assert.equal(kindFromParam("long"), null);
     assert.equal(kindFromParam(undefined), null);
+  });
+
+  it("counts what All shows by its kind", () => {
+    assert.equal(kindCount(8, "paper"), "8 papers");
+    assert.equal(kindCount(1, "paper"), "1 paper");
+    assert.equal(kindCount(21, "essay"), "21 essays");
+    assert.equal(kindCount(30, null), "30 articles");
   });
 
   it("builds chip links that keep the other filter", () => {

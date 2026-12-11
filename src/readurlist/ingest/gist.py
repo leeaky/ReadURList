@@ -8,6 +8,7 @@ tools are offered, and the answer must fit the fixed shape or it is refused.
 from __future__ import annotations
 
 import json
+import re
 
 from readurlist.config import Settings
 from readurlist.effort import word_count
@@ -53,6 +54,34 @@ class OutOfCredits(Exception):
 
     def __init__(self) -> None:
         super().__init__("OpenAI credits are used up")
+
+
+_PART_NAMES = {
+    "problem": "the problem",
+    "idea": "the idea",
+    "builds_on": "what it builds on or challenges",
+    "why_it_matters": "why it matters",
+}
+
+
+def failure_reason(exc: BaseException) -> str:
+    """Why a gist failed, in plain words, for Unfetched and Telegram (stage 14 (f))."""
+    from openai import APIConnectionError, APIStatusError
+
+    if isinstance(exc, OutOfCredits):
+        return str(exc)
+    if isinstance(exc, APIStatusError):
+        return f"OpenAI was unavailable ({exc.status_code})"
+    if isinstance(exc, APIConnectionError):
+        return "OpenAI could not be reached"
+    if isinstance(exc, AnswerRejected):
+        text = str(exc)
+        if part := re.match(r"gist part (\w+) is", text):
+            return f"The gist came back incomplete (missing: {_PART_NAMES.get(part.group(1), part.group(1))})"
+        if words := re.match(r"gist is (\d+) words", text):
+            return f"The gist came back too long ({words.group(1)} words)"
+        return "The gist came back in the wrong shape"
+    return f"Something went wrong ({exc})"[:300]
 
 
 def gist_writer(settings: Settings) -> LLMProvider | None:

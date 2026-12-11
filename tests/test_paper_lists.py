@@ -71,7 +71,7 @@ def _reply(monkeypatch, item, site=SITE):
 
 def _paper(gist_status, note=None):
     return SimpleNamespace(id=7, ingest_status="ready", title="Attention", snapshot="s", kind="paper",
-                           gist_status=gist_status, gist_note=note)
+                           gist_status=gist_status, gist_note=note, pdf_url="https://journal.org/a.pdf")
 
 
 def test_save_reply_links_a_paper_to_its_gist(monkeypatch):
@@ -80,6 +80,13 @@ def test_save_reply_links_a_paper_to_its_gist(monkeypatch):
 
 
 # --- (e) a paper whose PDF can't be read waits on Unfetched -------------------
+
+
+def test_save_reply_for_a_paper_with_no_pdf_found_says_so(monkeypatch):
+    item = _paper("waiting_pdf")
+    item.pdf_url = None
+    reply = _reply(monkeypatch, item)
+    assert f"Saved. No PDF found for this paper. Upload it on Unfetched to get its gist: {SITE}/unfetched" in reply
 
 
 def test_save_reply_for_a_blocked_pdf_points_to_unfetched(monkeypatch):
@@ -108,8 +115,8 @@ def test_a_paper_without_its_gist_stays_out_of_the_days_list(tmp_path):
 
 
 def test_save_reply_for_a_failed_gist_gives_the_reason(monkeypatch):
-    reply = _reply(monkeypatch, _paper("failed", "gist failed: service unavailable"))
-    assert "Gist failed: service unavailable. It's retried at the next daily run." in reply
+    reply = _reply(monkeypatch, _paper("failed", "gist failed: OpenAI was unavailable (503)"))
+    assert "Gist failed: OpenAI was unavailable (503). Retried at the next daily run." in reply
 
 
 def test_save_reply_for_a_held_gist_names_the_phrases(monkeypatch):
@@ -119,8 +126,8 @@ def test_save_reply_for_a_held_gist_names_the_phrases(monkeypatch):
 
 
 def test_save_reply_escapes_the_reason_for_telegram_markdown(monkeypatch):
-    reply = _reply(monkeypatch, _paper("failed", "gist failed: insufficient_quota"))
-    assert "insufficient\\_quota" in reply
+    reply = _reply(monkeypatch, _paper("failed", "gist failed: Something went wrong (bad_thing)"))
+    assert "bad\\_thing" in reply
 
 
 # --- (g) the list ends with what waits on Unfetched ----------------------------
