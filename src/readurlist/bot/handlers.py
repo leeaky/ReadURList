@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 from readurlist.db import mark_item_read, mark_item_skipped
 from readurlist.ingest import INGEST_HELD, INGEST_PENDING_BODY, ingest_url
@@ -9,6 +10,7 @@ from readurlist.ingest.extract import find_urls
 from readurlist.rank.run import run_digest_job
 
 logger = logging.getLogger(__name__)
+PAPER_WORD = re.compile(r"\bpaper\b", re.IGNORECASE)
 
 
 def format_stub_ack(site_url: str, *, prefix: str = "") -> str:
@@ -49,6 +51,11 @@ async def handle_message(update, context) -> None:
 
     text = update.message.text.strip()
     urls = find_urls(text)
+    # Stage 14: the word "paper" outside the links marks every link in the message as a paper.
+    rest = text
+    for url in urls:
+        rest = rest.replace(url, " ")
+    marks = {"paper": True} if PAPER_WORD.search(rest) else {}
 
     if urls:
         total = len(urls)
@@ -56,7 +63,7 @@ async def handle_message(update, context) -> None:
             prefix = f"{index}/{total} " if total > 1 else ""
             await update.message.reply_text(f"{prefix}Saving…")
             try:
-                item, created = await asyncio.to_thread(ingest_url, url, llm, settings)
+                item, created = await asyncio.to_thread(ingest_url, url, llm, settings, **marks)
             except Exception as exc:
                 logger.exception("Ingest failed for %s", url)
                 await update.message.reply_text(f"{prefix}Couldn't save that URL: {exc}")

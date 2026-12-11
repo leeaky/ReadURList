@@ -65,7 +65,23 @@ def pdf_word_count(pdf_url: str, *, page_url: str) -> int | None:
     return _pdf_words(pdf_url, skip)
 
 
+def paper_text(pdf_url: str, *, page_url: str) -> str | None:
+    """The paper's own text, for its gist (stage 14), or None if the PDF is blocked or unreadable.
+
+    The text is used once and never stored."""
+
+    def skip(reason: str) -> None:
+        logger.warning("Paper %s (PDF %s): %s; it waits for an upload", page_url, pdf_url, reason)
+
+    return _pdf_text(pdf_url, skip)
+
+
 def _pdf_words(url: str, skip) -> int | None:
+    text = _pdf_text(url, skip)
+    return word_count(text) if text else None
+
+
+def _pdf_text(url: str, skip) -> str | None:
     try:
         with httpx.Client(follow_redirects=True, timeout=_TIMEOUT, transport=_TRANSPORT) as client:
             with client.stream("GET", url) as response:
@@ -80,17 +96,17 @@ def _pdf_words(url: str, skip) -> int | None:
                         skip(f"PDF over {_MAX_PDF_BYTES // (1024 * 1024)} MB")
                         return None
         reader = PdfReader(io.BytesIO(bytes(body)))
-        words = sum(word_count(page.extract_text() or "") for page in reader.pages)
+        text = "\n".join(page.extract_text() or "" for page in reader.pages)
     except httpx.HTTPError as exc:
         skip(f"PDF could not be downloaded ({exc.__class__.__name__})")
         return None
     except Exception as exc:
         skip(f"PDF could not be read ({exc.__class__.__name__})")
         return None
-    if not words:
+    if not word_count(text):
         skip("no text in the PDF")
         return None
-    return words
+    return text
 
 
 def fix_saved_papers(*, sleep=time.sleep) -> tuple[int, int]:
