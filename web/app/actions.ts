@@ -30,6 +30,7 @@ import {
 } from "@/lib/organize";
 import {
   GIST_WAITING,
+  HELD_PAPER,
   markPaperFields,
   notPaperFields,
   paperNext,
@@ -328,6 +329,20 @@ export async function nextForPaper(
     .eq("gist_status", action === "retry" ? "failed" : "held");
   if (error) {
     return { ok: false, error: failed };
+  }
+  revalidatePath("/unfetched");
+  return { ok: true, done: true };
+}
+
+/** "Release all" on Unfetched (stage 14 warranty): what Release does, for every held paper. */
+export async function releaseAllHeldPapers(
+  _previousState: PaperState,
+  _formData: FormData,
+): Promise<PaperState> {
+  const fields = paperNext("release", HELD_PAPER);
+  const { error } = await supabaseAdmin().from("items").update(fields!).match(HELD_PAPER);
+  if (error) {
+    return { ok: false, error: "Could not release the held papers." };
   }
   revalidatePath("/unfetched");
   return { ok: true, done: true };

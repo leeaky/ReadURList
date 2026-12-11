@@ -1,10 +1,11 @@
 "use client";
 
-import { PaperCard } from "./PaperCard";
+import { PaperCard, ReleaseAllHeld } from "./PaperCard";
 import { HeldCard, UnfetchedCard } from "./UnfetchedCard";
 import { useFilters } from "./AppFrame";
 import { filterItems } from "@/lib/filters";
 import { partitionUnfetched } from "@/lib/unfetched";
+import { heldPaperCount } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
 function Section({
@@ -13,12 +14,14 @@ function Section({
   muted,
   held,
   papers,
+  actions,
 }: {
   title: string;
   items: ItemRow[];
   muted?: boolean;
   held?: boolean;
   papers?: boolean;
+  actions?: React.ReactNode;
 }) {
   if (items.length === 0) {
     return null;
@@ -26,6 +29,7 @@ function Section({
   return (
     <section className={muted ? "unfetched-section is-muted" : "unfetched-section"}>
       <h2 className={muted ? "section-title is-muted" : "section-title"}>{title}</h2>
+      {actions}
       <div className="article-list">
         {items.map((item) =>
           papers ? (
@@ -54,7 +58,12 @@ export function UnfetchedList({ items }: { items: ItemRow[] }) {
   }
   return (
     <>
-      <Section title="Papers waiting" items={papers} papers />
+      <Section
+        title="Papers waiting"
+        items={papers}
+        papers
+        actions={<ReleaseAllHeld count={heldPaperCount(items)} />}
+      />
       <Section title="Held" items={held} held />
       <Section title="Needs article text" items={needsText} />
       <Section title="Saved for today’s fill-in" items={saved} muted />

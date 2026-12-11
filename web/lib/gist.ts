@@ -83,6 +83,17 @@ export function paperNext(
   return null;
 }
 
+/** A paper held by the tripwire: what "Release all" matches (stage 14 warranty). */
+export const HELD_PAPER = { ingest_status: "ready", kind: "paper", gist_status: "held" } as const;
+
+export function heldPaperCount(
+  items: Array<{ ingest_status?: string; kind?: string | null; gist_status?: string | null }>,
+): number {
+  return items.filter(
+    (i) => i.ingest_status === HELD_PAPER.ingest_status && i.kind === HELD_PAPER.kind && i.gist_status === HELD_PAPER.gist_status,
+  ).length;
+}
+
 /** "Not a paper" on Unfetched: back to an essay, into the day's list again. */
 export function notPaperFields(
   row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,

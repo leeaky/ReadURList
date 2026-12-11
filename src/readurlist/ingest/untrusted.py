@@ -55,10 +55,12 @@ def sanitize(text: str) -> tuple[str, int]:
     return text, removed
 
 
-def assess(text: str) -> Assessment:
+def assess(text: str, *, count_invisible: bool = True) -> Assessment:
+    """count_invisible=False for text read from a PDF: pypdf leaves soft hyphens and
+    control characters all through it, so there they are stripped but not a signal."""
     clean, removed = sanitize(text)
     a = Assessment(invisible_chars=removed)
-    if removed >= 5:
+    if count_invisible and removed >= 5:
         a.score += 3
         a.signals.append(f"{removed} invisible characters")
     for name, weight, pat in SIGNALS:

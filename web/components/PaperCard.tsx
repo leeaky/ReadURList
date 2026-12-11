@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { markItemNotPaper, nextForPaper, uploadPaperPdf, type PaperState } from "@/app/actions";
+import {
+  markItemNotPaper,
+  nextForPaper,
+  releaseAllHeldPapers,
+  uploadPaperPdf,
+  type PaperState,
+} from "@/app/actions";
 import { paperReason } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
@@ -103,5 +109,34 @@ export function PaperCard({ item }: { item: ItemRow }) {
         <Errors states={[uploadState, retryState, releaseState, essayState]} />
       </div>
     </article>
+  );
+}
+
+/** "Release all" (stage 14 warranty): every held paper, with a second click to confirm. */
+export function ReleaseAllHeld({ count }: { count: number }) {
+  const [asking, setAsking] = useState(false);
+  const [state, action, pending] = useActionState(releaseAllHeldPapers, INITIAL);
+  if (count < 2) {
+    return null; // one held paper has its own Release
+  }
+  return (
+    <div className="article-actions">
+      {asking ? (
+        <form action={action} className="article-actions">
+          <span>Write the gist of all {count} held papers, without the tripwire?</span>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? "Releasing…" : `Release ${count}`}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => setAsking(false)}>
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <button type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
+          Release all {count} held
+        </button>
+      )}
+      <Errors states={[state]} />
+    </div>
   );
 }

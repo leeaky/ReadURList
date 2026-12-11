@@ -11,6 +11,8 @@ import {
   paperReason,
   paperUploadFields,
   paperUploadGuard,
+  HELD_PAPER,
+  heldPaperCount,
 } from "./gist.ts";
 
 const GIST = {
@@ -136,6 +138,23 @@ describe("Retry and Release on a paper (stage 14 (f))", () => {
       paperReason({ gist_status: "held", gist_note: "held: looks like it instructs the AI (override instructions)" }),
       "Held: looks like it instructs the AI (override instructions). Release to write the gist anyway.",
     );
+  });
+});
+
+describe("Release all (stage 14 warranty)", () => {
+  it("releases what one Release would, for every held paper", () => {
+    assert.deepEqual(paperNext("release", HELD_PAPER), { gist_status: "released" });
+  });
+
+  it("counts the held papers on Unfetched", () => {
+    const items = [
+      { ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { ingest_status: "ready", kind: "paper", gist_status: "failed" },
+      { ingest_status: "held", kind: null, gist_status: null }, // a held page, not a paper
+    ];
+    assert.equal(heldPaperCount(items), 2);
+    assert.equal(heldPaperCount([]), 0);
   });
 });
 

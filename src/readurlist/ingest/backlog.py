@@ -4,6 +4,7 @@
 It looks for papers among all saved items not yet marked (an arXiv link, or a page
 with a citation_pdf_url tag), then writes every missing gist. A paper whose PDF
 fails goes to "Papers waiting" on Unfetched. Run it twice: each gist is written once.
+It also scans again the papers held for invisible characters in their PDF (warranty).
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import time
 
 from readurlist.config import Settings, get_settings
 from readurlist.db import Item, get_session, init_db
-from readurlist.ingest import INGEST_READY, extract
+from readurlist.ingest import GIST_HELD, GIST_QUEUED, INGEST_READY, extract
 from readurlist.ingest.arxiv import arxiv_id
 from readurlist.ingest.gist import OutOfCredits, gist_writer
 from readurlist.ingest.gist_pass import GistRun, write_due_gists
@@ -57,8 +58,33 @@ def mark_saved_papers(*, sleep=time.sleep) -> int:
         session.close()
 
 
+def requeue_invisible_holds() -> int:
+    """Warranty: papers held while invisible characters in a PDF counted are scanned again.
+
+    Their PDF is read and scanned at the next pass, without that signal; a paper that still
+    trips gets a new note without it, so it isn't tried again. Returns how many."""
+    session = get_session()
+    try:
+        rows = (
+            session.query(Item)
+            .filter(Item.kind == "paper", Item.gist_status == GIST_HELD)
+            .filter(Item.gist_note.like("% invisible characters%"))
+            .all()
+        )
+        for row in rows:
+            row.gist_status = GIST_QUEUED
+        session.commit()
+        return len(rows)
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
 def run_backlog(settings: Settings, writer: LLMProvider, *, sleep=time.sleep) -> GistRun:
     mark_saved_papers(sleep=sleep)
+    requeue_invisible_holds()
     return write_due_gists(settings, writer, sleep=sleep)
 
 
