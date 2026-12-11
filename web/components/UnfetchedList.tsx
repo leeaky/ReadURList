@@ -5,7 +5,7 @@ import { HeldCard, UnfetchedCard } from "./UnfetchedCard";
 import { useFilters } from "./AppFrame";
 import { filterItems } from "@/lib/filters";
 import { partitionUnfetched } from "@/lib/unfetched";
-import { heldPaperCount } from "@/lib/gist";
+import { heldPaperIds } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
 function Section({
@@ -62,7 +62,7 @@ export function UnfetchedList({ items }: { items: ItemRow[] }) {
         title="Papers waiting"
         items={papers}
         papers
-        actions={<ReleaseAllHeld count={heldPaperCount(items)} />}
+        actions={<ReleaseAllHeld ids={heldPaperIds(items)} />}
       />
       <Section title="Held" items={held} held />
       <Section title="Needs article text" items={needsText} />

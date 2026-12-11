@@ -137,3 +137,11 @@ def test_a_retried_paper_that_still_trips_stays_held_and_is_not_retried_again(tm
 
     backlog.run_backlog(SETTINGS, writer, sleep=lambda s: None)
     assert len(downloaded) == 1  # its new note has no invisible characters: not tried again
+
+
+def test_only_saved_papers_are_requeued(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    item_id = _add("https://arxiv.org/abs/2001.00004", kind="paper", ingest_status="held", gist_status="held",
+                   gist_note="held: looks like it instructs the AI (9 invisible characters)")
+    assert backlog.requeue_invisible_holds() == 0
+    assert _get(item_id).gist_status == "held"

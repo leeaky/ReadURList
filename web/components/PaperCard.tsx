@@ -7,6 +7,7 @@ import {
   releaseAllHeldPapers,
   uploadPaperPdf,
   type PaperState,
+  type ReleaseAllState,
 } from "@/app/actions";
 import { paperReason } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
@@ -112,31 +113,55 @@ export function PaperCard({ item }: { item: ItemRow }) {
   );
 }
 
-/** "Release all" (stage 14 warranty): every held paper, with a second click to confirm. */
-export function ReleaseAllHeld({ count }: { count: number }) {
+const RELEASE_ALL_INITIAL: ReleaseAllState = { ok: true, released: null };
+
+/** "Release all" (stage 14 warranty): the held papers shown, with a second click to confirm. */
+export function ReleaseAllHeld({ ids }: { ids: number[] }) {
+  const count = ids.length;
   const [asking, setAsking] = useState(false);
-  const [state, action, pending] = useActionState(releaseAllHeldPapers, INITIAL);
-  if (count < 2) {
+  const openRef = useRef<HTMLButtonElement>(null);
+  const [state, action, pending] = useActionState(releaseAllHeldPapers.bind(null, ids), RELEASE_ALL_INITIAL);
+  const released = state.ok && state.released !== null ? state.released : null;
+  if (count < 2 && released === null) {
     return null; // one held paper has its own Release
   }
   return (
     <div className="article-actions">
-      {asking ? (
-        <form action={action} className="article-actions">
-          <span>Write the gist of all {count} held papers, without the tripwire?</span>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
-            {pending ? "Releasing…" : `Release ${count}`}
+      {count >= 2 ? (
+        asking ? (
+          <form action={action} style={{ display: "contents" }}>
+            <span>Write the gist of all {count} held papers anyway? They looked like they instruct the AI.</span>
+            <button type="submit" className="btn btn-primary" disabled={pending} autoFocus>
+              {pending ? "Releasing…" : `Release ${count}`}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={pending}
+              onClick={() => {
+                setAsking(false);
+                requestAnimationFrame(() => openRef.current?.focus());
+              }}
+            >
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button ref={openRef} type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
+            Release all {count} held
           </button>
-          <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => setAsking(false)}>
-            Cancel
-          </button>
-        </form>
-      ) : (
-        <button type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
-          Release all {count} held
-        </button>
+        )
+      ) : null}
+      <p className="text-muted" role="status">
+        {released !== null
+          ? `${released} ${released === 1 ? "paper" : "papers"} released. Their gists are written at the next daily run.`
+          : ""}
+      </p>
+      {state.ok ? null : (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
       )}
-      <Errors states={[state]} />
     </div>
   );
 }

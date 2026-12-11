@@ -334,18 +334,29 @@ export async function nextForPaper(
   return { ok: true, done: true };
 }
 
-/** "Release all" on Unfetched (stage 14 warranty): what Release does, for every held paper. */
+export type ReleaseAllState = { ok: true; released: number | null } | { ok: false; error: string };
+
+/** "Release all" on Unfetched (stage 14 warranty): what Release does, for each held paper the page showed. */
 export async function releaseAllHeldPapers(
-  _previousState: PaperState,
+  itemIds: number[],
+  _previousState: ReleaseAllState,
   _formData: FormData,
-): Promise<PaperState> {
+): Promise<ReleaseAllState> {
+  if (itemIds.length === 0 || !itemIds.every((id) => Number.isInteger(id) && id > 0)) {
+    return { ok: false, error: "No held papers to release." };
+  }
   const fields = paperNext("release", HELD_PAPER);
-  const { error } = await supabaseAdmin().from("items").update(fields!).match(HELD_PAPER);
+  const { data, error } = await supabaseAdmin()
+    .from("items")
+    .update(fields!)
+    .in("id", itemIds)
+    .match(HELD_PAPER)
+    .select("id");
   if (error) {
     return { ok: false, error: "Could not release the held papers." };
   }
   revalidatePath("/unfetched");
-  return { ok: true, done: true };
+  return { ok: true, released: data?.length ?? 0 };
 }
 
 /** "Not a paper" on Unfetched: the item goes back to the essays and the day's list. */

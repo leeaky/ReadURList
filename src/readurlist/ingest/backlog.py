@@ -67,7 +67,7 @@ def requeue_invisible_holds() -> int:
     try:
         rows = (
             session.query(Item)
-            .filter(Item.kind == "paper", Item.gist_status == GIST_HELD)
+            .filter(Item.ingest_status == INGEST_READY, Item.kind == "paper", Item.gist_status == GIST_HELD)
             .filter(Item.gist_note.like("% invisible characters%"))
             .all()
         )

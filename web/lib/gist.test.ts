@@ -12,7 +12,7 @@ import {
   paperUploadFields,
   paperUploadGuard,
   HELD_PAPER,
-  heldPaperCount,
+  heldPaperIds,
 } from "./gist.ts";
 
 const GIST = {
@@ -146,15 +146,15 @@ describe("Release all (stage 14 warranty)", () => {
     assert.deepEqual(paperNext("release", HELD_PAPER), { gist_status: "released" });
   });
 
-  it("counts the held papers on Unfetched", () => {
+  it("names the held papers on Unfetched, so only those shown are released", () => {
     const items = [
-      { ingest_status: "ready", kind: "paper", gist_status: "held" },
-      { ingest_status: "ready", kind: "paper", gist_status: "held" },
-      { ingest_status: "ready", kind: "paper", gist_status: "failed" },
-      { ingest_status: "held", kind: null, gist_status: null }, // a held page, not a paper
+      { id: 1, ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { id: 2, ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { id: 3, ingest_status: "ready", kind: "paper", gist_status: "failed" },
+      { id: 4, ingest_status: "held", kind: null, gist_status: null }, // a held page, not a paper
     ];
-    assert.equal(heldPaperCount(items), 2);
-    assert.equal(heldPaperCount([]), 0);
+    assert.deepEqual(heldPaperIds(items), [1, 2]);
+    assert.deepEqual(heldPaperIds([]), []);
   });
 });
 
