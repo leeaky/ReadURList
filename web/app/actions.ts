@@ -107,7 +107,12 @@ export async function markItemAsPaper(itemId: number) {
   if (!fields) {
     return;
   }
-  const { error } = await db.from("items").update(fields).eq("id", itemId).eq("ingest_status", "ready");
+  const { error } = await db
+    .from("items")
+    .update(fields)
+    .eq("id", itemId)
+    .eq("ingest_status", "ready")
+    .or("kind.is.null,kind.eq.essay"); // never undo a paper marked meanwhile
   if (error) {
     throw new Error(error.message);
   }

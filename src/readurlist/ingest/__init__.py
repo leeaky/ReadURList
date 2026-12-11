@@ -54,6 +54,8 @@ def _save_stub(
     note_clean: str | None,
     status: str = INGEST_PENDING_BODY,
     text: str = "",
+    pdf_url: str | None = None,
+    paper: bool = False,
 ) -> tuple[Item, bool]:
     session = get_session()
     try:
@@ -72,6 +74,9 @@ def _save_stub(
             priority=3,
             note=note if status == INGEST_HELD else (note_clean or note),
             ingest_status=status,
+            # Stage 14: a paper known before its text is read stays a paper (no kind yet otherwise).
+            kind="paper" if (paper or pdf_url) else None,
+            pdf_url=pdf_url,
         )
         session.add(item)
         session.commit()
@@ -146,13 +151,16 @@ def ingest_url(
         session.close()
 
     paper_id = arxiv_id(url)
+    arxiv_pdf = f"https://arxiv.org/pdf/{paper_id}" if paper_id else None
     try:
         # An arXiv link of any form is read from its abstract page.
         title_hint, text, pdf_url = extract_article(abs_url(paper_id) if paper_id else url)
     except FetchError as exc:
-        return _save_stub(url=url, title=url, note=str(exc), note_clean=note_clean)
+        return _save_stub(url=url, title=url, note=str(exc), note_clean=note_clean, pdf_url=arxiv_pdf, paper=paper)
     except ExtractError as exc:
-        return _save_stub(url=url, title=exc.title, note=str(exc), note_clean=note_clean)
+        return _save_stub(
+            url=url, title=exc.title, note=str(exc), note_clean=note_clean, pdf_url=arxiv_pdf, paper=paper
+        )
 
     scan = assess(f"{title_hint}\n{text}")
     if scan.suspicious:
@@ -163,10 +171,12 @@ def ingest_url(
             note_clean=note_clean,
             status=INGEST_HELD,
             text=text,
+            pdf_url=arxiv_pdf or pdf_url,
+            paper=paper,
         )
 
-    if paper_id:
-        pdf_url = f"https://arxiv.org/pdf/{paper_id}"
+    if arxiv_pdf:
+        pdf_url = arxiv_pdf
     is_paper = bool(paper or pdf_url)
 
     vocab = load_vocabulary()

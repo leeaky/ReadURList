@@ -6,7 +6,8 @@ from readurlist.config import Settings
 from readurlist.db import Item, get_session, init_db
 from readurlist.ingest import backlog, extract, gist_pass
 
-SETTINGS = Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x", model_gist="m")
+# Built at import, before conftest blanks the key: blank it here too, so nothing can reach OpenAI.
+SETTINGS = Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x", model_gist="m", openai_api_key="")
 
 PAGES = {
     "https://journal.org/paper": '<meta name="citation_pdf_url" content="https://journal.org/paper.pdf">',
