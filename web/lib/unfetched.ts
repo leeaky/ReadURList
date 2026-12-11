@@ -3,7 +3,7 @@ export function hasExtractedBody(text: string | null | undefined): boolean {
 }
 
 export function partitionUnfetched<
-  T extends { extracted_text?: string | null; ingest_status?: string },
+  T extends { extracted_text?: string | null; ingest_status?: string; gist_status?: string | null },
 >(items: T[]): { papers: T[]; held: T[]; needsText: T[]; saved: T[] } {
   const papers: T[] = [];
   const held: T[] = [];
@@ -20,7 +20,10 @@ export function partitionUnfetched<
       needsText.push(item);
     }
   }
-  return { papers, held, needsText, saved };
+  // Held papers first: they tripped the tripwire and need a look (owner, 2026-12-11).
+  const heldPapers = papers.filter((p) => p.gist_status === "held");
+  const otherPapers = papers.filter((p) => p.gist_status !== "held");
+  return { papers: [...heldPapers, ...otherPapers], held, needsText, saved };
 }
 
 export function unfetchedDeleteGuard(

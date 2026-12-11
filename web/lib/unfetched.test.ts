@@ -23,6 +23,19 @@ describe("hasExtractedBody", () => {
 });
 
 describe("partitionUnfetched", () => {
+  it("lists held papers first, each group in its order (owner, 2026-12-11)", () => {
+    const items = [
+      { id: 1, ingest_status: "ready", gist_status: "waiting_pdf" },
+      { id: 2, ingest_status: "ready", gist_status: "held" },
+      { id: 3, ingest_status: "ready", gist_status: "failed" },
+      { id: 4, ingest_status: "ready", gist_status: "held" },
+    ];
+    assert.deepEqual(
+      partitionUnfetched(items).papers.map((i) => i.id),
+      [2, 4, 1, 3],
+    );
+  });
+
   it("splits needs-text vs saved and preserves order", () => {
     const items = [
       { id: 1, extracted_text: "" },
