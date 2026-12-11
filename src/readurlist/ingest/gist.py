@@ -48,6 +48,13 @@ class GistHeld(Exception):
         self.signals = signals
 
 
+class OutOfCredits(Exception):
+    """The gist writer's account has no credit left: gists pause until it's switched."""
+
+    def __init__(self) -> None:
+        super().__init__("OpenAI credits are used up")
+
+
 def gist_writer(settings: Settings) -> LLMProvider | None:
     """The provider that writes gists, or None while it isn't set up."""
     if settings.gist_provider != "openai":
@@ -74,13 +81,25 @@ def _check_gist(data: object) -> dict[str, str]:
     return gist
 
 
-def write_gist(llm: LLMProvider, *, model: str, url: str, title: str, text: str) -> dict[str, str]:
-    """The paper's gist. Raises GistHeld on a tripwire hit, AnswerRejected on a bad answer."""
-    scan = assess(f"{title}\n{text}")
-    if scan.suspicious:
-        raise GistHeld(scan.signals)
+def write_gist(
+    llm: LLMProvider, *, model: str, url: str, title: str, text: str, tripwire: bool = True
+) -> dict[str, str]:
+    """The paper's gist. Raises GistHeld on a tripwire hit, AnswerRejected on a bad answer.
+
+    tripwire=False only for a paper you released on Unfetched."""
+    if tripwire:
+        scan = assess(f"{title}\n{text}")
+        if scan.suspicious:
+            raise GistHeld(scan.signals)
     prompt = wrap_untrusted(f"Title: {title}\n\nPaper text:\n{text[:MAX_PAPER_CHARS]}", url)
-    raw = llm.complete(prompt, model=model, system=GIST_SYSTEM, schema=GIST_SCHEMA)
+    try:
+        raw = llm.complete(prompt, model=model, system=GIST_SYSTEM, schema=GIST_SCHEMA)
+    except Exception as exc:
+        from readurlist.llm.openai_provider import _out_of_credits
+
+        if _out_of_credits(exc):
+            raise OutOfCredits() from exc
+        raise
     try:
         return _check_gist(json.loads(raw))
     except json.JSONDecodeError as exc:

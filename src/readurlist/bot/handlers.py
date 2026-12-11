@@ -84,6 +84,9 @@ async def handle_message(update, context) -> None:
             snapshot = _escape_md(item.snapshot or "")
             status = "" if created else "Already saved.\n"
             ack = f"{prefix}{status}*{title}*\n{snapshot}".strip()
+            paper = _paper_line(item, settings.site_url)
+            if paper:
+                ack += f"\n\n{paper}"
             await update.message.reply_text(ack, parse_mode="Markdown")
         return
 
@@ -170,6 +173,28 @@ async def handle_skip_callback(update, context) -> None:
         await query.answer("Not found")
         return
     await query.answer("Skipped")
+
+
+def _paper_line(item, site_url: str) -> str:
+    """Stage 14: where a saved paper's gist is, or why it has none yet."""
+    if getattr(item, "kind", None) != "paper":
+        return ""
+    base = (site_url or "").rstrip("/")
+    where = f": {base}/unfetched" if base else " on the website"
+    if item.gist_status == "done":
+        return f"Gist: {base}/gist/{item.id}" if base else "Gist ready on the website."
+    if item.gist_status == "waiting_pdf":
+        return (
+            "Saved. The paper's PDF couldn't be downloaded (paywalled or blocked). "
+            f"Upload it on Unfetched to get its gist{where}"
+        )
+    if item.gist_status == "failed":
+        reason = _escape_md((item.gist_note or "").removeprefix("gist failed: "))
+        return f"Gist failed: {reason}. It's retried at the next daily run."
+    if item.gist_status == "held":
+        signals = _escape_md((item.gist_note or "").removeprefix("held: "))
+        return f"Gist held: {signals}. Release it{where}"
+    return ""
 
 
 def _escape_md(text: str) -> str:

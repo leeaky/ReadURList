@@ -3,18 +3,11 @@ import { describe, it } from "node:test";
 import {
   fallenOffWords,
   pointsLine,
-  readingTime,
   reasonWords,
   splitSections,
 } from "./today.ts";
 
 describe("Today pick details", () => {
-  it("gives reading time at 230 words a minute, at least 1 minute", () => {
-    assert.equal(readingTime(2300), "10 min read");
-    assert.equal(readingTime(50), "1 min read");
-    assert.equal(readingTime(null), null);
-  });
-
   it("keeps the reason's words and drops the points in brackets", () => {
     assert.equal(
       reasonWords("You keep saving Programming: 5 unread (subject 65 + recency 34 = 99)"),

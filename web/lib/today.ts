@@ -1,12 +1,4 @@
-// Today page wording (build map stage 7). Reading time matches the worker's
-// effort rule: about 230 words a minute (src/readurlist/effort.py).
-const WORDS_PER_MINUTE = 230;
-
-export function readingTime(words: number | null | undefined): string | null {
-  if (words == null) return null;
-  return `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`;
-}
-
+// Today page wording (build map stage 7).
 export function reasonWords(reason: string): string {
   return reason.replace(/\s*\(subject \d+ \+ recency \d+ = \d+\)\s*$/, "");
 }

@@ -1,0 +1,94 @@
+"use client";
+
+import { useActionState, useRef, useState } from "react";
+import { nextForPaper, uploadPaperPdf, type PaperState } from "@/app/actions";
+import { paperReason } from "@/lib/gist";
+import type { ItemRow } from "@/lib/supabase";
+
+const INITIAL: PaperState = { ok: true, done: false };
+
+function Errors({ states }: { states: PaperState[] }) {
+  return (
+    <>
+      {states.map((state, n) =>
+        state.ok ? null : (
+          <p key={n} className="error" role="alert" aria-live="polite">
+            {state.error}
+          </p>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A paper waiting for its gist (stage 14 (e), (f)): why, and what you can do. */
+export function PaperCard({ item }: { item: ItemRow }) {
+  const status = item.gist_status ?? "";
+  const canUpload = status === "waiting_pdf" || status === "failed";
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [pdfName, setPdfName] = useState("");
+  const [uploadState, uploadAction, uploadPending] = useActionState(
+    uploadPaperPdf.bind(null, item.id),
+    INITIAL,
+  );
+  const [retryState, retryAction, retryPending] = useActionState(
+    nextForPaper.bind(null, item.id, "retry"),
+    INITIAL,
+  );
+  const [releaseState, releaseAction, releasePending] = useActionState(
+    nextForPaper.bind(null, item.id, "release"),
+    INITIAL,
+  );
+
+  return (
+    <article className="article-card is-needs">
+      <div className="article-header-main">
+        <div className="article-meta-row">
+          <span className="tag tag-outline">Paper</span>
+        </div>
+        <div className="article-title">{item.title.trim() || item.url}</div>
+        <a className="article-url" href={item.url} target="_blank" rel="noopener noreferrer">
+          {item.url}
+        </a>
+        <p className="article-note text-muted">{paperReason(item)}</p>
+      </div>
+      <div className="article-actions">
+        {canUpload ? (
+          <form action={uploadAction} className="article-actions">
+            <input
+              ref={fileRef}
+              className="visually-hidden"
+              type="file"
+              name="pdf"
+              accept="application/pdf"
+              aria-label="Paper PDF"
+              tabIndex={-1}
+              onChange={(event) => setPdfName(event.target.files?.[0]?.name ?? "")}
+            />
+            <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
+              {pdfName || "Choose PDF"}
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={uploadPending || !pdfName}>
+              {uploadPending ? "Uploading…" : "Upload PDF"}
+            </button>
+          </form>
+        ) : null}
+        {status === "failed" ? (
+          <form action={retryAction}>
+            <button type="submit" className="btn btn-primary" disabled={retryPending}>
+              {retryPending ? "Retrying…" : "Retry"}
+            </button>
+          </form>
+        ) : null}
+        {status === "held" ? (
+          <form action={releaseAction}>
+            <button type="submit" className="btn btn-primary" disabled={releasePending}>
+              {releasePending ? "Releasing…" : "Release"}
+            </button>
+          </form>
+        ) : null}
+        <Errors states={[uploadState, retryState, releaseState]} />
+      </div>
+    </article>
+  );
+}

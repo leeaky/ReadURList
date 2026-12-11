@@ -68,6 +68,8 @@ class Item(Base):
     gist: Mapped[Optional[dict]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
     gist_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     gist_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # An uploaded PDF's text, kept only until the gist is written (stage 14 (e)).
+    paper_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     similar_to_item_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("items.id"), nullable=True
     )
@@ -176,6 +178,7 @@ def _migrate_sqlite(engine) -> None:
             "gist": "ALTER TABLE items ADD COLUMN gist JSON",
             "gist_status": "ALTER TABLE items ADD COLUMN gist_status VARCHAR(16)",
             "gist_note": "ALTER TABLE items ADD COLUMN gist_note TEXT",
+            "paper_text": "ALTER TABLE items ADD COLUMN paper_text TEXT",
         }
         for name, sql in alters.items():
             if name not in columns:

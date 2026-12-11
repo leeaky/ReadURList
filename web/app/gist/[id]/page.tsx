@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppFrame } from "@/components/AppFrame";
+import { gistSections } from "@/lib/gist";
+import { supabaseAdmin } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
+
+// A paper's gist (build map stage 14): the problem, the idea, what it builds on or
+// challenges, why it matters, and the paper's own link.
+export default async function GistPage({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) {
+    notFound();
+  }
+  const { data: item, error } = await supabaseAdmin()
+    .from("items")
+    .select("id, url, title, kind, gist, gist_status")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (!item || item.kind !== "paper") {
+    notFound();
+  }
+  const sections = item.gist_status === "done" ? gistSections(item.gist) : [];
+
+  return (
+    <AppFrame current="/gist" showSidebar={false} facetItems={[]}>
+      <h1 className="page-title">{item.title || item.url}</h1>
+      <p className="page-blurb text-muted">
+        Paper · gist 15 min ·{" "}
+        <a href={item.url} target="_blank" rel="noopener noreferrer">
+          Open the paper
+        </a>
+      </p>
+      {sections.length === 0 ? (
+        <p className="empty">
+          No gist yet. It waits on <Link href="/unfetched">Unfetched</Link>.
+        </p>
+      ) : (
+        <div className="gist">
+          {sections.map((section) => (
+            <section key={section.heading} className="gist-part">
+              <h2 className="today-heading">{section.heading}</h2>
+              {section.text.split(/\n\s*\n/).map((para, n) => (
+                <p key={n}>{para}</p>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+    </AppFrame>
+  );
+}

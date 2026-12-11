@@ -12,7 +12,7 @@ from readurlist.ingest.arxiv import (
     pdf_word_count,
 )
 from readurlist.ingest.extract import ExtractError, FetchError, extract_article, same_page_urls
-from readurlist.ingest.gist import GistHeld, gist_writer, write_gist
+from readurlist.ingest.gist import GistHeld, OutOfCredits, gist_writer, write_gist
 from readurlist.ingest.summarize import summarize_article
 from readurlist.ingest.untrusted import assess
 from readurlist.llm.base import LLMProvider
@@ -31,6 +31,10 @@ GIST_DONE = "done"
 GIST_WAITING_PDF = "waiting_pdf"  # PDF blocked or none found: waits on Unfetched for an upload
 GIST_FAILED = "failed"  # the writer failed; shows its reason and a Retry
 GIST_HELD = "held"  # the paper trips the tripwire; waits for Release
+GIST_QUEUED = "queued"  # an upload, a Retry or "This is a paper": written at the next daily run
+GIST_RELEASED = "released"  # a held paper you released: written without the tripwire
+# A paper waits on Unfetched, out of the day's list, until its gist is done.
+GIST_WAITING = (GIST_WAITING_PDF, GIST_FAILED, GIST_HELD, GIST_QUEUED, GIST_RELEASED)
 
 
 def held_note(signals: list[str]) -> str:
@@ -90,21 +94,28 @@ def _paper_words(url: str, paper_id: str | None, pdf_url: str | None) -> int | N
     return None
 
 
+def gist_columns(
+    writer: LLMProvider, settings: Settings, *, url: str, title: str, text: str | None, released: bool = False
+) -> dict:
+    """The gist columns for a paper, from its own text (None: no PDF to read)."""
+    if not text:  # no gist from the page alone (owner, 2026-12-11)
+        return {"gist_status": GIST_WAITING_PDF, "gist_note": None}
+    try:
+        gist = write_gist(writer, model=settings.model_gist, url=url, title=title, text=text, tripwire=not released)
+    except GistHeld as exc:
+        return {"gist_status": GIST_HELD, "gist_note": held_note(exc.signals)}
+    except Exception as exc:
+        return {"gist_status": GIST_FAILED, "gist_note": f"gist failed: {exc}"[:500]}
+    return {"gist_status": GIST_DONE, "gist": gist, "gist_note": None}
+
+
 def _gist(settings: Settings, *, url: str, title: str, pdf_url: str | None) -> dict:
     """The gist columns for a newly saved paper. No gist is tried while the writer is off."""
     writer = gist_writer(settings)
     if writer is None:
         return {}
     text = paper_text(pdf_url, page_url=url) if pdf_url else None
-    if not text:  # no gist from the page alone (owner, 2026-12-11)
-        return {"gist_status": GIST_WAITING_PDF}
-    try:
-        gist = write_gist(writer, model=settings.model_gist, url=url, title=title, text=text)
-    except GistHeld as exc:
-        return {"gist_status": GIST_HELD, "gist_note": held_note(exc.signals)}
-    except Exception as exc:
-        return {"gist_status": GIST_FAILED, "gist_note": f"gist failed: {exc}"[:500]}
-    return {"gist_status": GIST_DONE, "gist": gist}
+    return gist_columns(writer, settings, url=url, title=title, text=text)
 
 
 def ingest_url(

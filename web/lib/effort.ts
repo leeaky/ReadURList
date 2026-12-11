@@ -5,7 +5,7 @@ import type { FilterStatus } from "./filters.ts";
 export const WORDS_PER_MINUTE = 230;
 const SHORT_UNDER_MINUTES = 15;
 
-export type Length = "short" | "long";
+type Length = "short" | "long";
 
 export function readingMinutes(words: number): number {
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
@@ -22,20 +22,30 @@ export function effortLabel(words: number | null | undefined): string | null {
   return `${effort === "short" ? "Short" : "Long"} · ${readingMinutes(words)} min`;
 }
 
-// No word count counts as short, as in the day's list (stage 6).
-export function matchesLength(item: { word_count?: number | null }, length: Length | null): boolean {
-  if (length == null) return true;
-  return (effortOf(item.word_count) ?? "short") === length;
+// Stage 14: every item is a paper or an essay. A paper is read through its gist,
+// which the day's budget counts as 15 minutes; an essay by its reading time.
+export type Kind = "paper" | "essay";
+export const GIST_MINUTES = 15;
+
+export function kindLabel(item: { kind?: string | null; word_count?: number | null }): string {
+  if (item.kind === "paper") return `Paper · gist ${GIST_MINUTES} min`;
+  return item.word_count == null ? "Essay" : `Essay · ${readingMinutes(item.word_count)} min`;
 }
 
-export function lengthFromParam(value: string | undefined): Length | null {
-  return value === "short" || value === "long" ? value : null;
+// An item saved before stage 14 and not yet marked counts as an essay.
+export function matchesKind(item: { kind?: string | null }, kind: Kind | null): boolean {
+  if (kind == null) return true;
+  return (item.kind === "paper" ? "paper" : "essay") === kind;
 }
 
-export function allHref(status: FilterStatus, length: Length | null): string {
+export function kindFromParam(value: string | undefined): Kind | null {
+  return value === "paper" || value === "essay" ? value : null;
+}
+
+export function allHref(status: FilterStatus, kind: Kind | null): string {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
-  if (length) params.set("length", length);
+  if (kind) params.set("kind", kind);
   const query = params.toString();
   return query ? `/all?${query}` : "/all";
 }

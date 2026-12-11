@@ -1,0 +1,78 @@
+// A paper's gist (build map stage 14): four parts, written by the worker.
+const PARTS: Array<[key: string, heading: string]> = [
+  ["problem", "The problem"],
+  ["idea", "The idea"],
+  ["builds_on", "What it builds on or challenges"],
+  ["why_it_matters", "Why it matters"],
+];
+
+export function gistSections(gist: unknown): Array<{ heading: string; text: string }> {
+  if (!gist || typeof gist !== "object") return [];
+  const record = gist as Record<string, unknown>;
+  const sections = PARTS.map(([key, heading]) => ({ heading, text: record[key] }));
+  if (sections.some((s) => typeof s.text !== "string" || !s.text.trim())) return [];
+  return sections.map((s) => ({ heading: s.heading, text: String(s.text) }));
+}
+
+/** A paper stays out of the day's list until its gist is written. */
+export function onTodayList(item: { kind?: string | null; gist_status?: string | null }): boolean {
+  return item.kind !== "paper" || item.gist_status === "done";
+}
+
+/** "This is a paper" on the website: no PDF known, so it waits on Unfetched for an upload. */
+export function markPaperFields(
+  row: { ingest_status?: string; kind?: string | null; pdf_url?: string | null } | null,
+): { kind: "paper"; gist_status: "waiting_pdf" | "queued" } | null {
+  if (!row || row.ingest_status !== "ready" || row.kind === "paper") return null;
+  return { kind: "paper", gist_status: row.pdf_url ? "queued" : "waiting_pdf" };
+}
+
+/** Gist states that keep a paper on Unfetched (stage 14 (e), (f)). */
+export const GIST_WAITING = ["waiting_pdf", "failed", "held", "queued", "released"];
+
+export function isPaperWaiting(item: { kind?: string | null; gist_status?: string | null }): boolean {
+  return item.kind === "paper" && GIST_WAITING.includes(item.gist_status ?? "");
+}
+
+export function paperReason(item: {
+  gist_status?: string | null;
+  gist_note?: string | null;
+  pdf_url?: string | null;
+}): string {
+  switch (item.gist_status) {
+    case "waiting_pdf":
+      return item.pdf_url ? "PDF blocked: upload it" : "No PDF found: upload it";
+    case "queued":
+    case "released":
+      return "Gist is written at the next daily run";
+    case "failed":
+      return item.gist_note || "gist failed";
+    default:
+      return item.gist_note || "";
+  }
+}
+
+const NOT_WAITING_FOR_PDF = "This paper isn't waiting for its PDF.";
+
+export function paperUploadGuard(
+  row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,
+): string | null {
+  if (!row || row.ingest_status !== "ready" || row.kind !== "paper") return NOT_WAITING_FOR_PDF;
+  return row.gist_status === "waiting_pdf" || row.gist_status === "failed" ? null : NOT_WAITING_FOR_PDF;
+}
+
+/** The upload's text waits for the worker, which writes the gist and then clears it. */
+export function paperUploadFields(text: string) {
+  return { paper_text: text, gist_status: "queued", gist_note: null };
+}
+
+/** Retry (a failed gist) and Release (a held paper): written at the next daily run. */
+export function paperNext(
+  action: "retry" | "release",
+  row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,
+): { gist_status: "queued" | "released" } | null {
+  if (!row || row.ingest_status !== "ready" || row.kind !== "paper") return null;
+  if (action === "retry" && row.gist_status === "failed") return { gist_status: "queued" };
+  if (action === "release" && row.gist_status === "held") return { gist_status: "released" };
+  return null;
+}

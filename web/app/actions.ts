@@ -28,6 +28,7 @@ import {
   withUniqueTopics,
   type OrganizeItem,
 } from "@/lib/organize";
+import { markPaperFields, paperNext, paperUploadFields, paperUploadGuard } from "@/lib/gist";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
 
 function revalidateCorpus() {
@@ -89,6 +90,29 @@ export async function setSkipState(itemId: number, skipped: boolean) {
     throw new Error(error.message);
   }
   revalidateCorpus();
+}
+
+/** "This is a paper" (stage 14 (a)): it waits on Unfetched until its gist is written. */
+export async function markItemAsPaper(itemId: number) {
+  const db = supabaseAdmin();
+  const { data: row, error: readError } = await db
+    .from("items")
+    .select("id, ingest_status, kind, pdf_url")
+    .eq("id", itemId)
+    .maybeSingle();
+  if (readError) {
+    throw new Error(readError.message);
+  }
+  const fields = markPaperFields(row);
+  if (!fields) {
+    return;
+  }
+  const { error } = await db.from("items").update(fields).eq("id", itemId).eq("ingest_status", "ready");
+  if (error) {
+    throw new Error(error.message);
+  }
+  revalidateCorpus();
+  revalidatePath("/unfetched");
 }
 
 export type UpdateItemMetadataState =
@@ -194,6 +218,108 @@ export async function sendItemToUnfetched(
 
 const MAX_PDF_BYTES = 3.5 * 1024 * 1024;
 
+async function readPdf(
+  pdf: File,
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  if (pdf.type !== "application/pdf") {
+    return { ok: false, error: "Upload a PDF file." };
+  }
+  if (pdf.size > MAX_PDF_BYTES) {
+    return { ok: false, error: "PDF must be under 3.5 MB." };
+  }
+  try {
+    const { extractPdfText } = await import("@/lib/pdf");
+    return { ok: true, text: (await extractPdfText(pdf)).trim() };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    return { ok: false, error: `Could not extract PDF text: ${detail}` };
+  }
+}
+
+export type PaperState = { ok: true; done: boolean } | { ok: false; error: string };
+
+/** A paper's PDF uploaded on Unfetched (stage 14 (e)): the worker writes its gist at the next daily run. */
+export async function uploadPaperPdf(
+  itemId: number,
+  _previousState: PaperState,
+  formData: FormData,
+): Promise<PaperState> {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return { ok: false, error: "Invalid article." };
+  }
+  const pdf = formData.get("pdf");
+  if (!(pdf instanceof File) || pdf.size === 0) {
+    return { ok: false, error: "Choose the paper's PDF." };
+  }
+  const read = await readPdf(pdf);
+  if (!read.ok) {
+    return read;
+  }
+  if (!read.text) {
+    return { ok: false, error: "The PDF has no text to read." };
+  }
+  const db = supabaseAdmin();
+  const { data: row, error: readError } = await db
+    .from("items")
+    .select("id, ingest_status, kind, gist_status")
+    .eq("id", itemId)
+    .maybeSingle();
+  if (readError) {
+    return { ok: false, error: "Could not save the PDF." };
+  }
+  const blocked = paperUploadGuard(row);
+  if (blocked) {
+    return { ok: false, error: blocked };
+  }
+  const { error } = await db
+    .from("items")
+    .update(paperUploadFields(read.text))
+    .eq("id", itemId)
+    .eq("kind", "paper")
+    .in("gist_status", ["waiting_pdf", "failed"]);
+  if (error) {
+    return { ok: false, error: "Could not save the PDF." };
+  }
+  revalidatePath("/unfetched");
+  return { ok: true, done: true };
+}
+
+/** Retry a failed gist or Release a held paper (stage 14 (f)). */
+export async function nextForPaper(
+  itemId: number,
+  action: "retry" | "release",
+  _previousState: PaperState,
+  _formData: FormData,
+): Promise<PaperState> {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return { ok: false, error: "Invalid article." };
+  }
+  const db = supabaseAdmin();
+  const { data: row, error: readError } = await db
+    .from("items")
+    .select("id, ingest_status, kind, gist_status")
+    .eq("id", itemId)
+    .maybeSingle();
+  const failed = action === "retry" ? "Could not retry this gist." : "Could not release this paper.";
+  if (readError) {
+    return { ok: false, error: failed };
+  }
+  const fields = paperNext(action, row);
+  if (!fields) {
+    return { ok: false, error: action === "retry" ? "This gist hasn't failed." : "This paper isn't held." };
+  }
+  const { error } = await db
+    .from("items")
+    .update(fields)
+    .eq("id", itemId)
+    .eq("gist_status", action === "retry" ? "failed" : "held");
+  if (error) {
+    return { ok: false, error: failed };
+  }
+  revalidatePath("/unfetched");
+  return { ok: true, done: true };
+}
+
 export type SubmitArticleBodyState =
   | { ok: true; saved: boolean }
   | { ok: false; error: string };
@@ -211,19 +337,11 @@ export async function submitArticleBody(
   let body = String(formData.get("body") || "").trim();
   const pdf = formData.get("pdf");
   if (!body && pdf instanceof File && pdf.size > 0) {
-    if (pdf.type !== "application/pdf") {
-      return { ok: false, error: "Upload a PDF file." };
+    const read = await readPdf(pdf);
+    if (!read.ok) {
+      return read;
     }
-    if (pdf.size > MAX_PDF_BYTES) {
-      return { ok: false, error: "PDF must be under 3.5 MB." };
-    }
-    try {
-      const { extractPdfText } = await import("@/lib/pdf");
-      body = (await extractPdfText(pdf)).trim();
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : "unknown error";
-      return { ok: false, error: `Could not extract PDF text: ${detail}` };
-    }
+    body = read.text;
   }
   if (!body) {
     return {

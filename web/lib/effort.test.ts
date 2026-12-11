@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { READY_CORPUS_SELECT } from "./corpus.ts";
-import { allHref, effortLabel, effortOf, lengthFromParam, matchesLength } from "./effort.ts";
+import { allHref, effortLabel, effortOf, kindFromParam, kindLabel, matchesKind } from "./effort.ts";
 
 describe("effort label", () => {
   it("is short under 15 minutes at 230 words a minute, long from 15", () => {
@@ -22,31 +22,43 @@ describe("effort label", () => {
   });
 });
 
-describe("length filter", () => {
-  it("keeps everything when no length is chosen", () => {
-    assert.equal(matchesLength({ word_count: 5000 }, null), true);
-    assert.equal(matchesLength({ word_count: null }, null), true);
+describe("paper or essay (stage 14)", () => {
+  it("labels a paper by its gist and an essay by its reading time", () => {
+    assert.equal(kindLabel({ kind: "paper", word_count: 9000 }), "Paper · gist 15 min");
+    assert.equal(kindLabel({ kind: "essay", word_count: 2760 }), "Essay · 12 min");
+    assert.equal(kindLabel({ kind: null, word_count: 230 }), "Essay · 1 min");
+    assert.equal(kindLabel({ kind: "essay", word_count: null }), "Essay");
   });
 
-  it("matches short or long; no word count counts as short, as in ranking", () => {
-    assert.equal(matchesLength({ word_count: 100 }, "short"), true);
-    assert.equal(matchesLength({ word_count: 100 }, "long"), false);
-    assert.equal(matchesLength({ word_count: 5000 }, "long"), true);
-    assert.equal(matchesLength({ word_count: null }, "short"), true);
-    assert.equal(matchesLength({}, "long"), false);
+  it("All loads each item's kind and gist status", () => {
+    assert.match(READY_CORPUS_SELECT, /\bkind\b/);
+    assert.match(READY_CORPUS_SELECT, /\bgist_status\b/);
   });
 
-  it("reads the length from the address and ignores anything else", () => {
-    assert.equal(lengthFromParam("short"), "short");
-    assert.equal(lengthFromParam("long"), "long");
-    assert.equal(lengthFromParam("medium"), null);
-    assert.equal(lengthFromParam(undefined), null);
+  it("keeps everything when no kind is chosen", () => {
+    assert.equal(matchesKind({ kind: "paper" }, null), true);
+    assert.equal(matchesKind({ kind: null }, null), true);
+  });
+
+  it("matches papers or essays; an item not yet marked counts as an essay", () => {
+    assert.equal(matchesKind({ kind: "paper" }, "paper"), true);
+    assert.equal(matchesKind({ kind: "paper" }, "essay"), false);
+    assert.equal(matchesKind({ kind: "essay" }, "essay"), true);
+    assert.equal(matchesKind({ kind: null }, "essay"), true);
+    assert.equal(matchesKind({}, "paper"), false);
+  });
+
+  it("reads the kind from the address and ignores anything else", () => {
+    assert.equal(kindFromParam("paper"), "paper");
+    assert.equal(kindFromParam("essay"), "essay");
+    assert.equal(kindFromParam("long"), null);
+    assert.equal(kindFromParam(undefined), null);
   });
 
   it("builds chip links that keep the other filter", () => {
     assert.equal(allHref(null, null), "/all");
     assert.equal(allHref("unread", null), "/all?status=unread");
-    assert.equal(allHref(null, "long"), "/all?length=long");
-    assert.equal(allHref("unread", "long"), "/all?status=unread&length=long");
+    assert.equal(allHref(null, "paper"), "/all?kind=paper");
+    assert.equal(allHref("unread", "essay"), "/all?status=unread&kind=essay");
   });
 });

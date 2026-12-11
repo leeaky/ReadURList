@@ -32,14 +32,15 @@ def test_message_has_short_and_long_sections(tmp_path):
     assert "Why: You keep saving a (1 unread in a)\n" in text
 
 
-def test_empty_long_section_points_to_unfetched(tmp_path):
+def test_no_long_read_line_is_gone(tmp_path):
+    # Stage 14 (g): the Unfetched line at the end replaces Q8's "No long read ready".
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     _add("https://example.com/a", "a", DAY1)
     _add("https://example.com/p1", "", DAY1, words=None, status="pending_body")
-    _add("https://example.com/p2", "", DAY1, words=None, status="pending_body")
     persist_ranking(now=DAY1)
     text = format_digest(DAY1.date(), SITE)
-    assert "No long read ready. 2 papers are waiting on Unfetched: https://readurlist.example/unfetched" in text
+    assert "No long read ready" not in text
+    assert text.endswith("Unfetched: 1 waiting (1 page to paste): https://readurlist.example/unfetched")
 
 
 def test_fallen_off_note_lists_each_link_with_its_cause(tmp_path):

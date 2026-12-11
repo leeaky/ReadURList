@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
 import { itemMatchesFilter } from "@/lib/filters";
-import { fallenOffWords, pointsLine, readingTime, reasonWords, splitSections } from "@/lib/today";
+import { kindLabel } from "@/lib/effort";
+import { fallenOffWords, pointsLine, reasonWords, splitSections } from "@/lib/today";
 import type { ItemRow } from "@/lib/supabase";
 
 export type TodayPick = {
@@ -57,7 +58,7 @@ export function TodayList({
             item={pick.item}
             reason={reasonWords(pick.reason)}
             points={pointsLine(pick.subjectPoints, pick.recencyPoints)}
-            readTime={readingTime(pick.item.word_count)}
+            readTime={kindLabel(pick.item)}
             rank={pick.rank}
             subjects={subjects}
           />

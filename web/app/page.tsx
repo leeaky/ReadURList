@@ -1,5 +1,6 @@
 import { AppFrame } from "@/components/AppFrame";
 import { TodayList, type FallenOff, type TodayPick } from "@/components/TodayList";
+import { GIST_WAITING, onTodayList } from "@/lib/gist";
 import { isReadyItem } from "@/lib/item-edit";
 import { facetItemsFromPicks, subjectsFromItems } from "@/lib/filters";
 import { fetchReadyCorpus } from "@/lib/fetch-corpus";
@@ -38,16 +39,24 @@ export default async function TodayPage() {
     .from("items")
     .select("id", { count: "exact", head: true })
     .eq("ingest_status", "pending_body");
+  // Stage 14: papers waiting for their gist count too.
+  const papersWaitingPromise = db
+    .from("items")
+    .select("id", { count: "exact", head: true })
+    .eq("ingest_status", "ready")
+    .eq("kind", "paper")
+    .in("gist_status", GIST_WAITING);
   // Is it working? Picks shown over the last 7 days, today included (stage 10).
   const weekFrom = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const weekPromise = db
     .from("daily_picks")
     .select("item_id, items(read_at, skipped_at)")
     .gte("run_on", weekFrom);
-  const [latest, ready, waiting, week, corpus] = await Promise.all([
+  const [latest, ready, waiting, papersWaiting, week, corpus] = await Promise.all([
     latestPromise,
     readyPromise,
     waitingPromise,
+    papersWaitingPromise,
     weekPromise,
     fetchReadyCorpus(),
   ]);
@@ -65,8 +74,8 @@ export default async function TodayPage() {
     weekStats(weekPicks, corpus, new Date(`${weekFrom}T00:00:00Z`)),
     "Last 7 days",
   );
-  if (waiting.error) {
-    throw new Error(waiting.error.message);
+  if (waiting.error || papersWaiting.error) {
+    throw new Error((waiting.error || papersWaiting.error)!.message);
   }
   const runOn = latest.data?.run_on;
   let picks: TodayPick[] = [];
@@ -106,7 +115,7 @@ export default async function TodayPage() {
     picks = ((data || []) as DailyPickRow[])
       .map((row) => {
         const item = asItem<ItemRow>(row.items);
-        if (!item || !isReadyItem(item)) {
+        if (!item || !isReadyItem(item) || !onTodayList(item)) {
           return null;
         }
         return {
@@ -132,7 +141,7 @@ export default async function TodayPage() {
       <TodayList
         picks={picks}
         fallen={fallen}
-        waitingOnUnfetched={waiting.count ?? 0}
+        waitingOnUnfetched={(waiting.count ?? 0) + (papersWaiting.count ?? 0)}
         subjects={subjects}
       />
       <section className="today-section week-panel" aria-label="Is it working?">

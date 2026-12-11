@@ -4,12 +4,15 @@ export function hasExtractedBody(text: string | null | undefined): boolean {
 
 export function partitionUnfetched<
   T extends { extracted_text?: string | null; ingest_status?: string },
->(items: T[]): { held: T[]; needsText: T[]; saved: T[] } {
+>(items: T[]): { papers: T[]; held: T[]; needsText: T[]; saved: T[] } {
+  const papers: T[] = [];
   const held: T[] = [];
   const needsText: T[] = [];
   const saved: T[] = [];
   for (const item of items) {
-    if (item.ingest_status === "held") {
+    if (item.ingest_status === "ready") {
+      papers.push(item); // a saved paper waiting for its gist (stage 14)
+    } else if (item.ingest_status === "held") {
       held.push(item);
     } else if (hasExtractedBody(item.extracted_text)) {
       saved.push(item);
@@ -17,7 +20,7 @@ export function partitionUnfetched<
       needsText.push(item);
     }
   }
-  return { held, needsText, saved };
+  return { papers, held, needsText, saved };
 }
 
 export function unfetchedDeleteGuard(
