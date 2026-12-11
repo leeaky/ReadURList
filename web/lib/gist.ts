@@ -83,6 +83,29 @@ export function paperNext(
   return null;
 }
 
+/** A paper held by the tripwire: what "Release all" matches (stage 14 warranty). */
+export const HELD_PAPER = { ingest_status: "ready", kind: "paper", gist_status: "held" } as const;
+
+/** The held papers on Unfetched: "Release all" releases these and no others. */
+export function heldPaperIds(
+  items: Array<{ id: number; ingest_status?: string; kind?: string | null; gist_status?: string | null }>,
+): number[] {
+  return items
+    .filter(
+      (i) =>
+        i.ingest_status === HELD_PAPER.ingest_status && i.kind === HELD_PAPER.kind && i.gist_status === HELD_PAPER.gist_status,
+    )
+    .map((i) => i.id);
+}
+
+/** Release all's words: with a search on, it releases only the held papers that match. */
+export function releaseAllWords(count: number, searched: boolean): { button: string; ask: string } {
+  const why = "They looked like they instruct the AI.";
+  return searched
+    ? { button: `Release ${count} held that match`, ask: `Write the gist of the ${count} held papers that match your search? ${why}` }
+    : { button: `Release all ${count} held`, ask: `Write the gist of all ${count} held papers anyway? ${why}` };
+}
+
 /** "Not a paper" on Unfetched: back to an essay, into the day's list again. */
 export function notPaperFields(
   row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,

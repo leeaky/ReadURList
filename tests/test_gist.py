@@ -189,6 +189,14 @@ def test_a_paper_that_trips_the_tripwire_is_held(tmp_path, monkeypatch):
     assert writer.calls == []  # the writer never sees it
 
 
+def test_soft_hyphens_in_a_pdf_do_not_hold_its_gist():
+    # Warranty: pypdf text is full of soft hyphens; with one ordinary "act as" it used to be held.
+    llm = GistLLM()
+    text = PAPER_TEXT + " Agents that act as planners. " + "hy\u00adphen\u00adated " * 10
+    gist = write_gist(llm, model="m", url="https://arxiv.org/abs/1", title="T", text=text)  # type: ignore[arg-type]
+    assert gist == GOOD and len(llm.calls) == 1
+
+
 def test_a_failed_gist_is_kept_with_its_reason(tmp_path, monkeypatch):
     writer = GistLLM(error=RuntimeError("service unavailable"))
     item, _ = _save(tmp_path, monkeypatch, "https://arxiv.org/abs/1706.03762", writer=writer)

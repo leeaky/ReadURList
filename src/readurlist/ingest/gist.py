@@ -117,7 +117,7 @@ def write_gist(
 
     tripwire=False only for a paper you released on Unfetched."""
     if tripwire:
-        scan = assess(f"{title}\n{text}")
+        scan = assess(f"{title}\n{text}", count_invisible=False)  # the text is a PDF's
         if scan.suspicious:
             raise GistHeld(scan.signals)
     prompt = wrap_untrusted(f"Title: {title}\n\nPaper text:\n{text[:MAX_PAPER_CHARS]}", url)

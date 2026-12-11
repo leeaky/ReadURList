@@ -1,8 +1,15 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { markItemNotPaper, nextForPaper, uploadPaperPdf, type PaperState } from "@/app/actions";
-import { paperReason } from "@/lib/gist";
+import {
+  markItemNotPaper,
+  nextForPaper,
+  releaseAllHeldPapers,
+  uploadPaperPdf,
+  type PaperState,
+  type ReleaseAllState,
+} from "@/app/actions";
+import { paperReason, releaseAllWords } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
 const INITIAL: PaperState = { ok: true, done: false };
@@ -103,5 +110,60 @@ export function PaperCard({ item }: { item: ItemRow }) {
         <Errors states={[uploadState, retryState, releaseState, essayState]} />
       </div>
     </article>
+  );
+}
+
+const RELEASE_ALL_INITIAL: ReleaseAllState = { ok: true, released: null };
+
+/** "Release all" (stage 14 warranty): the held papers shown, with a second click to confirm.
+ * With a search on, only the ones that match (owner, 2026-12-11). */
+export function ReleaseAllHeld({ ids, searched }: { ids: number[]; searched: boolean }) {
+  const count = ids.length;
+  const words = releaseAllWords(count, searched);
+  const [asking, setAsking] = useState(false);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const [state, action, pending] = useActionState(releaseAllHeldPapers.bind(null, ids), RELEASE_ALL_INITIAL);
+  const released = state.ok && state.released !== null ? state.released : null;
+  if (count < 2 && released === null) {
+    return null; // one held paper has its own Release
+  }
+  return (
+    <div className="article-actions">
+      {count >= 2 ? (
+        asking ? (
+          <form action={action} style={{ display: "contents" }}>
+            <span>{words.ask}</span>
+            <button type="submit" className="btn btn-primary" disabled={pending} autoFocus>
+              {pending ? "Releasing…" : `Release ${count}`}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={pending}
+              onClick={() => {
+                setAsking(false);
+                requestAnimationFrame(() => openRef.current?.focus());
+              }}
+            >
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button ref={openRef} type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
+            {words.button}
+          </button>
+        )
+      ) : null}
+      <p className="text-muted" role="status">
+        {released !== null
+          ? `${released} ${released === 1 ? "paper" : "papers"} released. Their gists are written at the next daily run.`
+          : ""}
+      </p>
+      {state.ok ? null : (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </div>
   );
 }

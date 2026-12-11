@@ -11,6 +11,9 @@ import {
   paperReason,
   paperUploadFields,
   paperUploadGuard,
+  HELD_PAPER,
+  heldPaperIds,
+  releaseAllWords,
 } from "./gist.ts";
 
 const GIST = {
@@ -136,6 +139,34 @@ describe("Retry and Release on a paper (stage 14 (f))", () => {
       paperReason({ gist_status: "held", gist_note: "held: looks like it instructs the AI (override instructions)" }),
       "Held: looks like it instructs the AI (override instructions). Release to write the gist anyway.",
     );
+  });
+});
+
+describe("Release all (stage 14 warranty)", () => {
+  it("releases what one Release would, for every held paper", () => {
+    assert.deepEqual(paperNext("release", HELD_PAPER), { gist_status: "released" });
+  });
+
+  it("names the held papers on Unfetched, so only those shown are released", () => {
+    const items = [
+      { id: 1, ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { id: 2, ingest_status: "ready", kind: "paper", gist_status: "held" },
+      { id: 3, ingest_status: "ready", kind: "paper", gist_status: "failed" },
+      { id: 4, ingest_status: "held", kind: null, gist_status: null }, // a held page, not a paper
+    ];
+    assert.deepEqual(heldPaperIds(items), [1, 2]);
+    assert.deepEqual(heldPaperIds([]), []);
+  });
+
+  it("names only the matching papers while a search is on (owner, 2026-12-11)", () => {
+    assert.deepEqual(releaseAllWords(18, false), {
+      button: "Release all 18 held",
+      ask: "Write the gist of all 18 held papers anyway? They looked like they instruct the AI.",
+    });
+    assert.deepEqual(releaseAllWords(3, true), {
+      button: "Release 3 held that match",
+      ask: "Write the gist of the 3 held papers that match your search? They looked like they instruct the AI.",
+    });
   });
 });
 
