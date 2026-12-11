@@ -85,7 +85,7 @@ export default async function TodayPage() {
       db
         .from("daily_picks")
         .select(
-          "run_on, item_id, rank, score, reason, section, subject_points, recency_points, items(*)",
+          "run_on, item_id, rank, score, reason, section, subject_points, recency_points, items(*, takeaways(takeaway))",
         )
         .eq("run_on", runOn)
         .order("rank"),

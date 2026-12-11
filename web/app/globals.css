@@ -1129,3 +1129,18 @@ section + section .section-title {
   display: inline-block;
   margin-bottom: var(--space-2);
 }
+
+/* Stage 15: after a read. */
+.field-hint {
+  font-size: 12px;
+  margin: 0 0 var(--space-2);
+}
+
+.takeaway-text {
+  white-space: pre-line;
+  margin: var(--space-3) 0 0;
+}
+
+.btn-small {
+  font-size: 12px;
+}

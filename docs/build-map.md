@@ -434,15 +434,16 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stage 14
 - **Produces:** takeaways saved with their items, which stage 16 shows and stage 19 counts.
 - **Terms:** Takeaway, Go deeper, Track
-- **Status:** not started
+- **Status:** in progress
 - **Added after sign-off:** yes
+- **Changed:** 2026-12-11 — After stage 14 went live, the owner opened a gist page and found no buttons for the next step (Mark read and Skip are only on the cards). Done, Go deeper and Later now also go on the gist page, as well as on the cards in Today and All (owner, 2026-12-11: "Yes, gist page too").
 - **Tasks:**
-  - [ ] (a) Done, Go deeper and Later on the website, wherever Mark read is today (Today, All).
-    Detail: Done opens a box for the takeaway, with "Done without a takeaway" as a smaller second choice, for papers and essays alike (Q13). Later leaves the item in the pile, and it can be offered again the next day (owner, 2026-12-11: "Later means interested but not today"); it only restarts the 3-month clock (stage 18). The Telegram list keeps no buttons (Q3).
-  - [ ] (b) Takeaways stored with their item, in the plain shape.
-    Detail: database change: one new table, and a date for the last Later (used by stage 18), added on live first, after a backup. A Done item counts as read, as today. A takeaway can be edited later on the item's page.
-  - [ ] (c) Go deeper opens Claude in a new tab with the starting prompt.
-    Detail: the prompt is fixed text plus the item's title and link, and asks Claude to draft a takeaway at the end. No article text goes into it. Going deeper is recorded for stage 19; the item stays open until you come back, press Done and paste the takeaway in. Whether Claude can be opened with the prompt already filled in is tested during the build; if not, the button copies the prompt and opens Claude.
+  - [x] (a) Done, Go deeper and Later on the website, wherever Mark read is today (Today, All), and on a paper's gist page.
+    Detail: Done opens a box for the takeaway, with "Done without a takeaway" as a smaller second choice, for papers and essays alike (Q13). Later leaves the item in the pile, and it can be offered again the next day (owner, 2026-12-11: "Later means interested but not today"); it only restarts the 3-month clock (stage 18). The Telegram list keeps no buttons (Q3). Done 2026-12-11: an unread card's first row is Done / Go deeper / Later (Later only while the item is in the pile, not skipped); the second row keeps Skip, Edit, "This is a paper" and Send to Unfetched; a read card has "Add a takeaway" or "Edit takeaway" and "Mark unread". Done's box: "Save and mark done", "Done without a takeaway", Cancel; an empty box asks for a takeaway or the second choice. Later shows "Later <date>" on the card and on the gist page. The gist page ends with "What next?" and the same buttons.
+  - [x] (b) Takeaways stored with their item, in the plain shape.
+    Detail: database change: one new table, and a date for the last Later (used by stage 18), added on live first, after a backup. A Done item counts as read, as today. A takeaway can be edited later on the item's page. Done 2026-12-11: migration `20261213000000_takeaways` adds the `takeaways` table (one per item: item, takeaway, topics, kind, dates) and two item columns, `later_at` and `deeper_at`. A takeaway takes the item's topics and kind when saved or edited, and is kept under 1,000 characters. Edited on the item's card in Today and All, or on the gist page.
+  - [x] (c) Go deeper opens Claude in a new tab with the starting prompt.
+    Detail: the prompt is fixed text plus the item's title and link, and asks Claude to draft a takeaway at the end. No article text goes into it. Going deeper is recorded for stage 19; the item stays open until you come back, press Done and paste the takeaway in. Whether Claude can be opened with the prompt already filled in is tested during the build; if not, the button copies the prompt and opens Claude. Done 2026-12-11: the button opens `claude.ai/new?q=<prompt>` and also copies the prompt, so it works either way; the build's browser wasn't signed in to Claude, so the owner checks the prefill. The time of the last Go deeper is stored in `deeper_at`.
   - [ ] (d) Code review and UX review, each in a separate session.
   - [ ] (e) Deploy (you): back up and migrate live, then merge.
 - **How we know:** marking the arXiv paper Done with the takeaway "attention replaces recurrence; the base of every LLM since" saves it with the paper and its topics, and the paper leaves the unread pile. Go deeper opens Claude with the paper's link in the prompt. Later leaves the paper unread.
