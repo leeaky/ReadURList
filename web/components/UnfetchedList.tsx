@@ -62,7 +62,7 @@ export function UnfetchedList({ items }: { items: ItemRow[] }) {
         title="Papers waiting"
         items={papers}
         papers
-        actions={<ReleaseAllHeld ids={heldPaperIds(items)} />}
+        actions={<ReleaseAllHeld ids={heldPaperIds(papers)} searched={visible.length < items.length} />}
       />
       <Section title="Held" items={held} held />
       <Section title="Needs article text" items={needsText} />

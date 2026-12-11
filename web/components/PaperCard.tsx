@@ -9,7 +9,7 @@ import {
   type PaperState,
   type ReleaseAllState,
 } from "@/app/actions";
-import { paperReason } from "@/lib/gist";
+import { paperReason, releaseAllWords } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
 
 const INITIAL: PaperState = { ok: true, done: false };
@@ -115,9 +115,11 @@ export function PaperCard({ item }: { item: ItemRow }) {
 
 const RELEASE_ALL_INITIAL: ReleaseAllState = { ok: true, released: null };
 
-/** "Release all" (stage 14 warranty): the held papers shown, with a second click to confirm. */
-export function ReleaseAllHeld({ ids }: { ids: number[] }) {
+/** "Release all" (stage 14 warranty): the held papers shown, with a second click to confirm.
+ * With a search on, only the ones that match (owner, 2026-12-11). */
+export function ReleaseAllHeld({ ids, searched }: { ids: number[]; searched: boolean }) {
   const count = ids.length;
+  const words = releaseAllWords(count, searched);
   const [asking, setAsking] = useState(false);
   const openRef = useRef<HTMLButtonElement>(null);
   const [state, action, pending] = useActionState(releaseAllHeldPapers.bind(null, ids), RELEASE_ALL_INITIAL);
@@ -130,7 +132,7 @@ export function ReleaseAllHeld({ ids }: { ids: number[] }) {
       {count >= 2 ? (
         asking ? (
           <form action={action} style={{ display: "contents" }}>
-            <span>Write the gist of all {count} held papers anyway? They looked like they instruct the AI.</span>
+            <span>{words.ask}</span>
             <button type="submit" className="btn btn-primary" disabled={pending} autoFocus>
               {pending ? "Releasing…" : `Release ${count}`}
             </button>
@@ -148,7 +150,7 @@ export function ReleaseAllHeld({ ids }: { ids: number[] }) {
           </form>
         ) : (
           <button ref={openRef} type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>
-            Release all {count} held
+            {words.button}
           </button>
         )
       ) : null}

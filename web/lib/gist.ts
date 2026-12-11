@@ -98,6 +98,14 @@ export function heldPaperIds(
     .map((i) => i.id);
 }
 
+/** Release all's words: with a search on, it releases only the held papers that match. */
+export function releaseAllWords(count: number, searched: boolean): { button: string; ask: string } {
+  const why = "They looked like they instruct the AI.";
+  return searched
+    ? { button: `Release ${count} held that match`, ask: `Write the gist of the ${count} held papers that match your search? ${why}` }
+    : { button: `Release all ${count} held`, ask: `Write the gist of all ${count} held papers anyway? ${why}` };
+}
+
 /** "Not a paper" on Unfetched: back to an essay, into the day's list again. */
 export function notPaperFields(
   row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,
