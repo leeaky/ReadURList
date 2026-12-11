@@ -672,6 +672,11 @@ textarea.input {
   margin-top: var(--space-3);
 }
 
+/* A form of buttons inside the row (the PDF upload) lines up with the row's other buttons. */
+.article-actions .article-actions {
+  margin-top: 0;
+}
+
 .article-note {
   font-size: 12px;
   font-style: italic;
