@@ -1,19 +1,42 @@
+"""Stage 19: is it working = days on budget and takeaways (owner, 2026-12-10, Q16)."""
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 
-from readurlist.db import DailyPick, Item, get_session, init_db
-from readurlist.rank.run import format_digest
+import readurlist.rank.run as run_module
+from readurlist.config import Settings
+from readurlist.db import (
+    BudgetSetting, DailyPick, DayBudget, Item, Takeaway, get_session, init_db,
+)
+from readurlist.rank.run import format_digest, run_digest_job
 from readurlist.rank.week import WeekStats, week_line, week_stats
 
 MON = date(2026, 11, 2)  # a Monday
-WEEK_START = MON - timedelta(days=7)
-T0 = datetime(2026, 10, 20, 9, 0, tzinfo=timezone.utc)  # before the week
+START = MON - timedelta(days=7)
+END = MON - timedelta(days=1)
+SITE = "https://readurlist.example"
 
 
-def _add(url, *, saved=T0, read=None, skipped=None, status="ready") -> int:
+def _at(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, 12, 0).astimezone()  # midday, local
+
+
+def _day(n: int) -> date:
+    return START + timedelta(days=n)
+
+
+def _budget(day: date, budget: str = "30") -> None:
     session = get_session()
-    item = Item(url=url, title=url, snapshot="s", subject="a", topics=[], keywords=[],
-                extracted_text="x", priority=3, ingest_status=status, created_at=saved,
-                read_at=read, skipped_at=skipped, word_count=100)
+    session.merge(DayBudget(run_on=day, budget=budget))
+    session.commit()
+    session.close()
+
+
+def _item(n: int, *, read=None, deeper=None) -> int:
+    session = get_session()
+    item = Item(url=f"https://example.com/{n}", title=f"T{n}", snapshot="s", subject="a",
+                topics=[], keywords=[], extracted_text="x", priority=3, ingest_status="ready",
+                created_at=_at(START - timedelta(days=30)), read_at=read, deeper_at=deeper,
+                word_count=100)
     session.add(item)
     session.commit()
     item_id = item.id
@@ -21,71 +44,135 @@ def _add(url, *, saved=T0, read=None, skipped=None, status="ready") -> int:
     return item_id
 
 
-def _shown(item_id: int, on: date, rank: int = 1) -> None:
+def _takeaway(item_id: int, day: date) -> None:
     session = get_session()
-    session.add(DailyPick(run_on=on, item_id=item_id, rank=rank, score=50, reason="r",
-                          section="short"))
+    session.add(Takeaway(item_id=item_id, takeaway="t", created_at=_at(day)))
     session.commit()
     session.close()
 
 
-def _at(day: date) -> datetime:
-    return datetime(day.year, day.month, day.day, 12, 0, tzinfo=timezone.utc)
-
-
-def test_counts_distinct_picks_read_and_skipped(tmp_path):
+def _db(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
-    read = _add("https://example.com/r", read=_at(WEEK_START + timedelta(days=2)))
-    skipped = _add("https://example.com/s", skipped=_at(WEEK_START + timedelta(days=3)))
-    waiting = _add("https://example.com/w")
-    before = _add("https://example.com/b")
-    _shown(read, WEEK_START)
-    _shown(read, WEEK_START + timedelta(days=1))  # shown twice, counted once
-    _shown(skipped, WEEK_START + timedelta(days=2))
-    _shown(waiting, MON - timedelta(days=1))
-    _shown(before, WEEK_START - timedelta(days=1))  # outside the week
-
-    stats = week_stats(WEEK_START, MON - timedelta(days=1))
-    assert (stats.shown, stats.read, stats.skipped) == (3, 1, 1)
 
 
-def test_pile_then_is_worked_out_from_dates(tmp_path):
-    init_db(f"sqlite:///{tmp_path / 't.db'}")
-    _add("https://example.com/old-unread")  # unread then and now
-    _add("https://example.com/read-in-week", read=_at(WEEK_START + timedelta(days=1)))  # then only
-    _add("https://example.com/read-before", read=_at(WEEK_START - timedelta(days=2)))  # neither
-    _add("https://example.com/new", saved=_at(WEEK_START + timedelta(days=4)))  # now only
-    _add("https://example.com/stub", status="pending_body")  # not in the pile
+def test_three_of_five_budget_days_with_two_paused_and_two_takeaways(tmp_path):
+    _db(tmp_path)
+    for n in range(5):
+        _budget(_day(n))
+    _budget(_day(5), "paused")
+    _budget(_day(6), "paused")
+    a = _item(1, read=_at(_day(0)))
+    _item(2, read=_at(_day(1)))
+    _item(3, deeper=_at(_day(2)))  # Go deeper counts like Done
+    _item(4, read=_at(_day(5)))  # read on a paused day: counts neither way
+    _takeaway(a, _day(0))
+    b = _item(5, read=_at(_day(0)))  # second item the same day: still one day
+    _takeaway(b, _day(1))
 
-    stats = week_stats(WEEK_START, MON - timedelta(days=1))
-    assert (stats.pile_then, stats.pile_now) == (2, 2)
+    stats = week_stats(START, END)
+    assert stats == WeekStats(budget_days=5, on_budget=3, takeaways=2)
+    assert week_line(stats) == "Last week: 3 of 5 days on budget · 2 takeaways. Working."
 
 
-def test_line_names_read_rate_and_verdict():
-    assert week_line(WeekStats(shown=12, read=5, skipped=3, pile_then=140, pile_now=142)) == (
-        "Last week: read 5 of 12 picks (42%, below half: tune the ranking). "
-        "Skipped 3. Unread pile 140 → 142."
-    )
-    assert week_line(WeekStats(shown=10, read=5, skipped=0, pile_then=9, pile_now=7)) == (
-        "Last week: read 5 of 10 picks (50%, working). Skipped 0. Unread pile 9 → 7."
-    )
-    assert "(13%, below half" in week_line(
-        WeekStats(shown=8, read=1, skipped=0, pile_then=1, pile_now=1)
-    )
-    assert week_line(WeekStats(shown=0, read=0, skipped=0, pile_then=3, pile_now=4)) == (
-        "Last week: no picks shown. Unread pile 3 → 4."
-    )
+def test_two_of_five_is_not_working():
+    stats = WeekStats(budget_days=5, on_budget=2, takeaways=0)
+    assert week_line(stats) == "Last week: 2 of 5 days on budget · 0 takeaways. Not yet working."
+
+
+def test_half_passes_and_one_takeaway_is_singular():
+    stats = WeekStats(budget_days=4, on_budget=2, takeaways=1)
+    assert week_line(stats) == "Last week: 2 of 4 days on budget · 1 takeaway. Working."
+
+
+def test_all_paused_week_has_no_verdict_but_counts_takeaways():
+    stats = WeekStats(budget_days=0, on_budget=0, takeaways=2)
+    assert week_line(stats) == "Last week: no budget days (paused all week) · 2 takeaways."
+
+
+def test_days_outside_the_week_are_ignored(tmp_path):
+    _db(tmp_path)
+    _budget(START - timedelta(days=1))
+    _budget(_day(0))
+    _item(1, read=_at(START - timedelta(days=1)))
+    _item(2, deeper=_at(MON))
+    assert week_stats(START, END) == WeekStats(budget_days=1, on_budget=0, takeaways=0)
+
+
+class _Bot:
+    def __init__(self):
+        self.sent = []
+
+    async def send_message(self, **kwargs):
+        self.sent.append(kwargs)
+
+
+def _settings():
+    return Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x",
+                    database_url="sqlite://", site_url=SITE)
+
+
+class _FakeDate(date):
+    today_value = MON
+
+    @classmethod
+    def today(cls):
+        return cls.today_value
+
+
+def _set_today(monkeypatch, day: date) -> None:
+    _FakeDate.today_value = day
+    monkeypatch.setattr(run_module, "date", _FakeDate)
+    real = run_module.persist_ranking
+    noon = datetime(day.year, day.month, day.day, 12, 0).astimezone()
+    monkeypatch.setattr(run_module, "persist_ranking", lambda: real(now=noon))
+
+
+def _pause() -> None:
+    session = get_session()
+    session.merge(BudgetSetting(id=1, budget="paused"))
+    session.commit()
+    session.close()
 
 
 def test_monday_list_ends_with_last_weeks_line(tmp_path):
-    init_db(f"sqlite:///{tmp_path / 't.db'}")
-    item = _add("https://example.com/a", read=_at(WEEK_START + timedelta(days=1)))
-    _shown(item, WEEK_START)
-    other = _add("https://example.com/b")
-    _shown(other, MON)
-
+    _db(tmp_path)
+    _budget(_day(0))
+    _item(1, read=_at(_day(0)))
+    session = get_session()
+    other = _item(2)
+    session.add(DailyPick(run_on=MON, item_id=other, rank=1, score=50, reason="r"))
+    session.commit()
+    session.close()
+    _budget(MON)
     monday = format_digest(MON, "")
-    assert monday.splitlines()[-1].startswith("Last week: read 1 of 1 picks (100%, working).")
-    tuesday_pick = _add("https://example.com/c")
-    _shown(tuesday_pick, MON + timedelta(days=1))
-    assert "Last week" not in format_digest(MON + timedelta(days=1), "")
+    assert monday.splitlines()[-1] == "Last week: 1 of 1 days on budget · 0 takeaways. Working."
+    tuesday = MON + timedelta(days=1)
+    session = get_session()
+    session.add(DailyPick(run_on=tuesday, item_id=other, rank=1, score=50, reason="r"))
+    session.commit()
+    session.close()
+    assert "Last week" not in format_digest(tuesday, "")
+
+
+def test_paused_monday_still_sends_the_line_alone(tmp_path, monkeypatch):
+    _db(tmp_path)
+    _set_today(monkeypatch, MON)
+    _budget(_day(0))
+    _item(1, read=_at(_day(0)))
+    _pause()
+    bot = _Bot()
+    assert asyncio.run(run_digest_job(bot, _settings())) is True  # type: ignore[arg-type]
+    assert [m["text"] for m in bot.sent] == ["Last week: 1 of 1 days on budget · 0 takeaways. Working."]
+    # once only
+    assert asyncio.run(run_digest_job(bot, _settings())) is False  # type: ignore[arg-type]
+    assert len(bot.sent) == 1
+
+
+def test_paused_tuesday_sends_nothing(tmp_path, monkeypatch):
+    _db(tmp_path)
+    _set_today(monkeypatch, MON + timedelta(days=1))
+    _item(1)
+    _pause()
+    bot = _Bot()
+    assert asyncio.run(run_digest_job(bot, _settings())) is False  # type: ignore[arg-type]
+    assert bot.sent == []

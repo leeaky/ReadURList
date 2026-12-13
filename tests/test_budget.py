@@ -1,7 +1,8 @@
 """Stage 17: the daily budget (30 minutes, 1 hour or paused) is stored, used by the ranking job and shown in Telegram."""
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
+import readurlist.rank.run as run_module
 from readurlist.budget import get_budget
 from readurlist.config import Settings
 from readurlist.db import BudgetSetting, DailyPick, DayBudget, FallenOff, Item, get_session, init_db
@@ -165,13 +166,20 @@ class _Bot:
         self.sent.append(kwargs)
 
 
+class _Tuesday(date):
+    @classmethod
+    def today(cls):
+        return date(2026, 11, 3)
+
+
 def _settings():
     return Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x",
                     database_url="sqlite://", site_url=SITE)
 
 
-def test_paused_telegram_sends_nothing(tmp_path):
+def test_paused_telegram_sends_nothing(tmp_path, monkeypatch):
     _db(tmp_path)
+    monkeypatch.setattr(run_module, "date", _Tuesday)  # a paused Monday sends the week line (stage 19)
     _set("paused")
     _add(1, 12, saved=datetime.now(timezone.utc))
     bot = _Bot()

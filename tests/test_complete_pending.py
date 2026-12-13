@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date
 from types import SimpleNamespace
 
 from readurlist.config import Settings
@@ -146,6 +147,7 @@ def test_digest_ranks_when_pending_completion_fails(monkeypatch):
 
     monkeypatch.setattr(rank_run, "complete_pending_bodies", fail_completion)
     monkeypatch.setattr(rank_run, "persist_ranking", fake_persist_ranking)
+    monkeypatch.setattr(rank_run, "date", _Tuesday)  # Mondays look up a paused day (stage 19)
     settings = Settings(
         telegram_bot_token="x",
         telegram_user_id=1,
@@ -215,6 +217,12 @@ def test_complete_pending_canonicalizes_against_existing_subject(tmp_path):
     assert done[0].subject == "Claude Code"
 
 
+class _Tuesday(date):
+    @classmethod
+    def today(cls):
+        return date(2026, 11, 3)
+
+
 def test_digest_ranks_when_consolidation_fails(monkeypatch):
     ranked = []
 
@@ -231,6 +239,7 @@ def test_digest_ranks_when_consolidation_fails(monkeypatch):
     monkeypatch.setattr(rank_run, "complete_pending_bodies", ok_completion)
     monkeypatch.setattr(rank_run, "maybe_consolidate_tags", boom)
     monkeypatch.setattr(rank_run, "persist_ranking", fake_persist_ranking)
+    monkeypatch.setattr(rank_run, "date", _Tuesday)  # Mondays look up a paused day (stage 19)
     settings = Settings(
         telegram_bot_token="x",
         telegram_user_id=1,

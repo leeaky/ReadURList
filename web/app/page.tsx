@@ -5,7 +5,6 @@ import { DEFAULT_BUDGET, parseBudget } from "@/lib/budget";
 import { GIST_WAITING, onTodayList } from "@/lib/gist";
 import { isReadyItem } from "@/lib/item-edit";
 import { facetItemsFromPicks, subjectsFromItems } from "@/lib/filters";
-import { fetchReadyCorpus } from "@/lib/fetch-corpus";
 import { RANKING_TODAY_BLURB } from "@/lib/ranking-copy";
 import { weekLine, weekStats } from "@/lib/week";
 import {
@@ -16,9 +15,6 @@ import {
 } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
-
-type WeekDates = Pick<ItemRow, "read_at" | "skipped_at">;
-type WeekPickRow = { item_id: number; items: WeekDates | WeekDates[] | null };
 
 function asItem<T>(value: T | T[] | null): T | null {
   if (!value) return null;
@@ -56,34 +52,42 @@ export default async function TodayPage() {
     .eq("ingest_status", "ready")
     .eq("kind", "paper")
     .in("gist_status", GIST_WAITING);
-  // Is it working? Picks shown over the last 7 days, today included (stage 10).
+  // Is it working? Days on budget and takeaways over the last 7 days, today included (stage 19).
   const weekFrom = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const weekPromise = db
-    .from("daily_picks")
-    .select("item_id, items(read_at, skipped_at)")
-    .gte("run_on", weekFrom);
-  const [latest, setting, dayBudget, ready, waiting, papersWaiting, week, corpus] = await Promise.all([
-    latestPromise,
-    settingPromise,
-    dayBudgetPromise,
-    readyPromise,
-    waitingPromise,
-    papersWaitingPromise,
-    weekPromise,
-    fetchReadyCorpus(),
-  ]);
+  const weekTo = new Date().toISOString().slice(0, 10);
+  const weekBudgetsPromise = db.from("day_budgets").select("run_on, budget").gte("run_on", weekFrom);
+  const weekItemsPromise = db
+    .from("items")
+    .select("read_at, deeper_at")
+    .or(`read_at.gte.${weekFrom},deeper_at.gte.${weekFrom}`);
+  const weekTakeawaysPromise = db.from("takeaways").select("created_at").gte("created_at", weekFrom);
+  const [latest, setting, dayBudget, ready, waiting, papersWaiting, weekBudgets, weekItems, weekTakeaways] =
+    await Promise.all([
+      latestPromise,
+      settingPromise,
+      dayBudgetPromise,
+      readyPromise,
+      waitingPromise,
+      papersWaitingPromise,
+      weekBudgetsPromise,
+      weekItemsPromise,
+      weekTakeawaysPromise,
+    ]);
   if (ready.error) {
     throw new Error(ready.error.message);
   }
-  if (week.error) {
-    throw new Error(week.error.message);
+  const weekError = weekBudgets.error || weekItems.error || weekTakeaways.error;
+  if (weekError) {
+    throw new Error(weekError.message);
   }
-  const weekPicks = ((week.data || []) as WeekPickRow[]).map((row) => {
-    const item = asItem(row.items);
-    return { item_id: row.item_id, read_at: item?.read_at ?? null, skipped_at: item?.skipped_at ?? null };
-  });
   const weekText = weekLine(
-    weekStats(weekPicks, corpus, new Date(`${weekFrom}T00:00:00Z`)),
+    weekStats({
+      budgetDays: weekBudgets.data || [],
+      items: weekItems.data || [],
+      takeawayDates: (weekTakeaways.data || []).map((row) => row.created_at as string),
+      from: weekFrom,
+      to: weekTo,
+    }),
     "Last 7 days",
   );
   if (waiting.error || papersWaiting.error) {

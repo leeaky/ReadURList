@@ -1,75 +1,64 @@
-"""Is it working? (build map stage 10)
+"""Is it working? (build map stage 19; replaces stage 10's read rate)
 
-Read rate = distinct picks shown in the week that were marked read ÷ distinct picks
-shown. Working if at least half (owner, 2026-10-31: "A"). The unread pile is shown
-for background only, and its size a week ago is worked out from each item's saved,
-read and skipped dates (owner, 2026-11-01): items skipped then restored, or deleted,
-leave no history, so "then" can be slightly off.
+A day on budget is a day that wasn't paused with at least one item marked Done or Go
+deeper. The week is working when at least half its budget days were on budget. Takeaways
+are a plain count with no pass mark. Paused days count neither way (owner, 2026-12-10, Q16).
+A day is the local calendar day. Go deeper keeps only each item's latest time, so an earlier
+Go deeper on an item that was taken deeper again later isn't counted on its first day.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, timezone
 
-from readurlist.db import DailyPick, Item, get_session
+from readurlist.db import DayBudget, Item, Takeaway, get_session
 
 
 @dataclass(frozen=True)
 class WeekStats:
-    shown: int
-    read: int
-    skipped: int
-    pile_then: int
-    pile_now: int
+    budget_days: int
+    on_budget: int
+    takeaways: int
 
 
-def _aware(value: datetime | None) -> datetime | None:
+def _local_day(value: datetime) -> date:
     # SQLite hands datetimes back without a zone; they were stored as UTC.
-    if value is not None and value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone().date()
 
 
 def week_stats(start: date, end: date) -> WeekStats:
-    """Picks shown from start to end (inclusive); pile at the start of `start` and now."""
-    since = datetime.combine(start, time.min).astimezone()
+    """Days from start to end (inclusive)."""
     session = get_session()
     try:
-        shown_ids = {
-            row.item_id
-            for row in session.query(DailyPick.item_id)
-            .filter(DailyPick.run_on >= start, DailyPick.run_on <= end)
-        }
-        shown = session.query(Item).filter(Item.id.in_(shown_ids)).all() if shown_ids else []
-        read = sum(1 for i in shown if i.read_at is not None)
-        skipped = sum(1 for i in shown if i.read_at is None and i.skipped_at is not None)
-
-        ready = session.query(Item).filter(Item.ingest_status == "ready").all()
-        pile_now = sum(1 for i in ready if i.read_at is None and i.skipped_at is None)
-        pile_then = 0
-        for i in ready:
-            created, read_at, skipped_at = (
-                _aware(i.created_at), _aware(i.read_at), _aware(i.skipped_at)
+        budget_days = {
+            row.run_on
+            for row in session.query(DayBudget).filter(
+                DayBudget.run_on >= start, DayBudget.run_on <= end
             )
-            if created is None or created >= since:
-                continue
-            if read_at is not None and read_at < since:
-                continue
-            if skipped_at is not None and skipped_at < since:
-                continue
-            pile_then += 1
-        return WeekStats(len(shown_ids), read, skipped, pile_then, pile_now)
+            if row.budget != "paused"
+        }
+        active: set[date] = set()
+        for item in session.query(Item).filter(
+            (Item.read_at.is_not(None)) | (Item.deeper_at.is_not(None))
+        ):
+            for stamp in (item.read_at, item.deeper_at):
+                if stamp is not None:
+                    active.add(_local_day(stamp))
+        takeaways = sum(
+            1
+            for row in session.query(Takeaway)
+            if start <= _local_day(row.created_at) <= end
+        )
+        return WeekStats(len(budget_days), len(budget_days & active), takeaways)
     finally:
         session.close()
 
 
 def week_line(stats: WeekStats, label: str = "Last week") -> str:
-    pile = f"Unread pile {stats.pile_then} → {stats.pile_now}."
-    if stats.shown == 0:
-        return f"{label}: no picks shown. {pile}"
-    rate = (200 * stats.read + stats.shown) // (2 * stats.shown)  # halves round up, as on Today
-    verdict = "working" if stats.read * 2 >= stats.shown else "below half: tune the ranking"
-    return (
-        f"{label}: read {stats.read} of {stats.shown} picks ({rate}%, {verdict}). "
-        f"Skipped {stats.skipped}. {pile}"
-    )
+    count = f"{stats.takeaways} takeaway{'' if stats.takeaways == 1 else 's'}"
+    if stats.budget_days == 0:
+        return f"{label}: no budget days (paused all week) · {count}."
+    verdict = "Working." if stats.on_budget * 2 >= stats.budget_days else "Not yet working."
+    return f"{label}: {stats.on_budget} of {stats.budget_days} days on budget · {count}. {verdict}"

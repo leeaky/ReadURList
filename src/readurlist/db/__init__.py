@@ -85,6 +85,23 @@ class Item(Base):
     restored_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Stage 15 (website): the last Go deeper. Stage 19 counts it.
+    deeper_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class Takeaway(Base):
+    """A takeaway written after a read (stage 15, website). The worker only counts them."""
+
+    __tablename__ = "takeaways"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), unique=True)
+    takeaway: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class DailyPick(Base):
