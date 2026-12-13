@@ -15,19 +15,21 @@ export default async function TopicPage({ params }: { params: Promise<{ name: st
   }
   const rows = takeawaysForTopic(await fetchTakeaways(), name);
   return (
-    <AppFrame current="/topics" showSidebar={false} facetItems={[]}>
+    <AppFrame current="/topics" showSidebar={false} facetItems={[]} showSearch={false}>
       <p className="page-blurb">
         <Link href="/topics">All topics</Link>
       </p>
-      <h1 className="page-title">{name}</h1>
+      <h1 className="page-title topic-page-title">{name}</h1>
       {rows.length === 0 ? (
-        <p className="empty">No takeaways under this topic yet.</p>
+        <p className="empty">
+          No takeaways under this topic yet. <Link href="/topics">All topics</Link>
+        </p>
       ) : (
         <ul className="topic-takes">
           {rows.map((row) => (
             <li key={row.item_id} className="topic-take">
               <p className="topic-take-text">{row.takeaway}</p>
-              <p className="text-muted topic-take-meta">
+              <p className="topic-take-meta">
                 {row.items ? (
                   <a href={row.items.url} target="_blank" rel="noopener noreferrer">
                     {row.items.title || row.items.url}
@@ -35,7 +37,7 @@ export default async function TopicPage({ params }: { params: Promise<{ name: st
                 ) : (
                   "Item removed"
                 )}{" "}
-                · {row.created_at.slice(0, 10)}
+                <span className="text-muted">· {row.created_at.slice(0, 10)}</span>
               </p>
             </li>
           ))}

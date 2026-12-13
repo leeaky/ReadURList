@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function TopicsPage() {
   const topics = topicsWithTakeaways(await fetchTakeaways());
   return (
-    <AppFrame current="/topics" showSidebar={false} facetItems={[]}>
+    <AppFrame current="/topics" showSidebar={false} facetItems={[]} showSearch={false}>
       <h1 className="page-title">Topics</h1>
       <p className="page-blurb text-muted">What you took from past reads, by topic.</p>
       {topics.length === 0 ? (
@@ -20,8 +20,9 @@ export default async function TopicsPage() {
         <ul className="topic-index">
           {topics.map((topic) => (
             <li key={topic.name}>
-              <Link href={topicPath(topic.name)} className="tag tag-outline">
-                {topic.name} <span className="topic-count">{topic.count}</span>
+              <Link href={topicPath(topic.name)} className="topic-link">
+                <span>{topic.name}</span>
+                <span className="topic-link-count">{topic.count}</span>
               </Link>
             </li>
           ))}

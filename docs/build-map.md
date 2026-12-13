@@ -469,7 +469,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
     Detail: this widens the "Search your list" box the website already has, rather than adding a second one.
     Detail: not the article text, which is long, would bring up loose matches, and is fetched text kept out of sight (R-0003).
     Done 2026-12-13: the existing search box now also matches subject, keywords, takeaway and a paper's gist, on All and Today (Unfetched keeps its own matching). The gist is added to what All loads; article text is not.
-  - [ ] (c) Code review and UX review, each in a separate session.
+  - [x] (c) Code review and UX review, each in a separate session.
+    Detail: both ran 2026-12-13. Code review: done, no blocking finding. UX review: not done until fixes. Fixed: topics are full-width 44 px rows with 16 px text and counts lined up; the item link is no longer dimmed; takeaway text is 16 px with space under the heading; a long topic name wraps; an empty topic page links back to All topics; the search box is hidden on the Topics pages, where it filtered nothing (owner, 2026-12-13: "Hide it there"). Left as is: search results don't show which takeaway or gist line matched.
   - [ ] (d) Deploy (you): merge.
 - **How we know:** after stage 15's example, with the paper's topics "transformers" and "attention", both topic pages show its takeaway; searching "transformers" finds the paper through its topics, and "machine translation" through its gist.
 - **Issues:** none
