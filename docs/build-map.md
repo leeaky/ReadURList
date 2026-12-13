@@ -472,7 +472,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
   - [x] (c) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-13. Code review: done, no blocking finding. UX review: not done until fixes. Fixed: topics are full-width 44 px rows with 16 px text and counts lined up; the item link is no longer dimmed; takeaway text is 16 px with space under the heading; a long topic name wraps; an empty topic page links back to All topics; the search box is hidden on the Topics pages, where it filtered nothing (owner, 2026-12-13: "Hide it there"). Left as is: search results don't show which takeaway or gist line matched.
   - [x] (d) Deploy (you): merge.
-    Detail: done 2026-12-14: PR 39 merged (`6351781`). No migration and no worker update.
+    Detail: done 2026-12-13: PR 39 merged (`6351781`). No migration and no worker update.
 - **How we know:** after stage 15's example, with the paper's topics "transformers" and "attention", both topic pages show its takeaway; searching "transformers" finds the paper through its topics, and "machine translation" through its gist.
 - **Issues:** none
 
