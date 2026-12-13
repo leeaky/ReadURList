@@ -36,5 +36,5 @@ export function weekLine(stats: WeekStats, label: string): string {
   const count = `${stats.takeaways} takeaway${stats.takeaways === 1 ? "" : "s"}`;
   if (stats.budgetDays === 0) return `${label}: no budget days (paused all week) · ${count}.`;
   const verdict = stats.onBudget * 2 >= stats.budgetDays ? "Working." : "Not yet working.";
-  return `${label}: ${stats.onBudget} of ${stats.budgetDays} days on budget · ${count}. ${verdict}`;
+  return `${label}: ${stats.onBudget} of ${stats.budgetDays} day${stats.budgetDays === 1 ? "" : "s"} on budget · ${count}. ${verdict}`;
 }

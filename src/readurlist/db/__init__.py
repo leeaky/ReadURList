@@ -209,6 +209,7 @@ def _migrate_sqlite(engine) -> None:
             "skipped_at": "ALTER TABLE items ADD COLUMN skipped_at DATETIME",
             "word_count": "ALTER TABLE items ADD COLUMN word_count INTEGER",
             "restored_at": "ALTER TABLE items ADD COLUMN restored_at DATETIME",
+            "deeper_at": "ALTER TABLE items ADD COLUMN deeper_at DATETIME",
             "kind": "ALTER TABLE items ADD COLUMN kind VARCHAR(16)",
             "pdf_url": "ALTER TABLE items ADD COLUMN pdf_url TEXT",
             "gist": "ALTER TABLE items ADD COLUMN gist JSON",

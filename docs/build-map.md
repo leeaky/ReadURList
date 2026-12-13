@@ -528,7 +528,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Tasks:**
   - [x] (a) Days on budget and takeaways written, in the 7-day panel and the Monday line.
     Detail: a day on budget is a day that isn't paused with at least one item marked Done or Go deeper; working means at least half of the week's budget days were on budget; takeaways are a count with no pass mark; paused days count neither way (Q16). Monday's line is sent even on a paused Monday. This replaces Q9's read-rate test. Done 2026-12-14: both show e.g. "Last week: 3 of 5 days on budget · 2 takeaways. Working." (Today's panel says "Last 7 days", today included); an all-paused week says "no budget days (paused all week)" with the takeaway count and no verdict. A paused Monday sends that line alone. The picks-read rate, skipped count and unread-pile figures are gone from the line. A day counts by the date of an item's Done or Go deeper (the worker by this PC's date, the website by UTC date); takeaways by the date written. No new table or migration.
-  - [ ] (b) Code review and UX review, each in a separate session.
+  - [x] (b) Code review and UX review, each in a separate session.
+    Detail: both ran 2026-12-14. Code review: done. Fixed: a leftover SQLite file without `deeper_at` now gets it. UX review (from the code, no screenshots): fixed: the line is darker and 14px, has an "Is it working?" heading and a one-line note on what makes a day count, and says "1 of 1 day". Left for the owner: the time zone of a day, whether today counts in Today's line, and whether a Monday with an empty pile sends the line (see the PR).
   - [ ] (c) Deploy (you): merge, update the live worker.
 - **How we know:** a week with 5 budget days (3 of them with something marked Done), 2 paused days and 2 takeaways shows "3 of 5 days on budget · 2 takeaways" and counts as working; with 2 of 5, it doesn't.
 - **Issues:** none

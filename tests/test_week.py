@@ -145,7 +145,7 @@ def test_monday_list_ends_with_last_weeks_line(tmp_path):
     session.close()
     _budget(MON)
     monday = format_digest(MON, "")
-    assert monday.splitlines()[-1] == "Last week: 1 of 1 days on budget · 0 takeaways. Working."
+    assert monday.splitlines()[-1] == "Last week: 1 of 1 day on budget · 0 takeaways. Working."
     tuesday = MON + timedelta(days=1)
     session = get_session()
     session.add(DailyPick(run_on=tuesday, item_id=other, rank=1, score=50, reason="r"))
@@ -162,7 +162,7 @@ def test_paused_monday_still_sends_the_line_alone(tmp_path, monkeypatch):
     _pause()
     bot = _Bot()
     assert asyncio.run(run_digest_job(bot, _settings())) is True  # type: ignore[arg-type]
-    assert [m["text"] for m in bot.sent] == ["Last week: 1 of 1 days on budget · 0 takeaways. Working."]
+    assert [m["text"] for m in bot.sent] == ["Last week: 1 of 1 day on budget · 0 takeaways. Working."]
     # once only
     assert asyncio.run(run_digest_job(bot, _settings())) is False  # type: ignore[arg-type]
     assert len(bot.sent) == 1

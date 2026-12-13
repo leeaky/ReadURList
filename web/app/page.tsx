@@ -170,7 +170,12 @@ export default async function TodayPage() {
         listBudget={listBudget}
       />
       <section className="today-section week-panel" aria-label="Is it working?">
+        <h2 className="today-heading">Is it working?</h2>
         <p className="text-muted">{weekText}</p>
+        <p className="text-muted">
+          A day counts when you marked at least one item Done or went deeper. Paused days
+          aren&apos;t counted.
+        </p>
       </section>
     </AppFrame>
   );

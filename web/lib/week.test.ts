@@ -58,6 +58,12 @@ describe("7-day line", () => {
       "Last 7 days: 2 of 4 days on budget · 1 takeaway. Working.",
     );
   });
+  it("says 1 day, not 1 days, for a single budget day", () => {
+    assert.equal(
+      weekLine({ budgetDays: 1, onBudget: 1, takeaways: 0 }, "Last 7 days"),
+      "Last 7 days: 1 of 1 day on budget · 0 takeaways. Working.",
+    );
+  });
   it("has no verdict when every day was paused", () => {
     assert.equal(
       weekLine({ budgetDays: 0, onBudget: 0, takeaways: 2 }, "Last 7 days"),

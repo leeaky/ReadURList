@@ -61,4 +61,4 @@ def week_line(stats: WeekStats, label: str = "Last week") -> str:
     if stats.budget_days == 0:
         return f"{label}: no budget days (paused all week) · {count}."
     verdict = "Working." if stats.on_budget * 2 >= stats.budget_days else "Not yet working."
-    return f"{label}: {stats.on_budget} of {stats.budget_days} days on budget · {count}. {verdict}"
+    return f"{label}: {stats.on_budget} of {stats.budget_days} day{'' if stats.budget_days == 1 else 's'} on budget · {count}. {verdict}"
