@@ -97,6 +97,7 @@ describe("cards carry what After a read needs (stage 15)", () => {
   it("loads the last Later and the takeaway with each item", async () => {
     const { READY_CORPUS_SELECT } = await import("./corpus.ts");
     assert.match(READY_CORPUS_SELECT, /\blater_at\b/);
+    assert.match(READY_CORPUS_SELECT, /\brestored_at\b/);
     assert.match(READY_CORPUS_SELECT, /\btakeaways\(takeaway\)/);
   });
 });

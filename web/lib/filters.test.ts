@@ -157,6 +157,19 @@ describe("itemMatchesFilter", () => {
   });
 });
 
+describe("let-go clock and Restore", () => {
+  it("restoring from Skipped restarts the 3-month clock", () => {
+    const restored = item({
+      title: "Restored",
+      created_at: "2026-01-01T00:00:00Z",
+      restored_at: "2026-12-01T00:00:00Z",
+    });
+    const at = (iso: string) => ({ ...empty, status: "letgo" as const, now: new Date(iso) });
+    assert.equal(itemMatchesFilter(restored, at("2026-12-11T00:00:00Z")), false);
+    assert.equal(itemMatchesFilter(restored, at("2027-03-01T00:00:00Z")), true);
+  });
+});
+
 describe("filterItems", () => {
   it("returns only matching items in original order", () => {
     const items = [

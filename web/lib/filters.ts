@@ -11,6 +11,7 @@ export type FilterableItem = {
   skipped_at?: string | null;
   created_at?: string | null;
   later_at?: string | null;
+  restored_at?: string | null;
 };
 
 export type FilterStatus = "unread" | "read" | "skipped" | "letgo" | null;
@@ -48,6 +49,7 @@ export function isLetGoSuggestion(
   item: {
     created_at?: string | null;
     later_at?: string | null;
+    restored_at?: string | null;
     read_at?: string | null;
     skipped_at?: string | null;
   },
@@ -61,9 +63,12 @@ export function isLetGoSuggestion(
   if (Number.isNaN(start.getTime())) {
     return false;
   }
-  const later = item.later_at ? new Date(item.later_at) : null;
-  if (later && later.getTime() > start.getTime()) {
-    start = later;
+  // The clock restarts at the latest of Later, Keep and Restore from Skipped.
+  for (const stamp of [item.later_at, item.restored_at]) {
+    const date = stamp ? new Date(stamp) : null;
+    if (date && date.getTime() > start.getTime()) {
+      start = date;
+    }
   }
   return now.getTime() >= addMonthsUtc(start, months).getTime();
 }
