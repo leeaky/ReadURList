@@ -7,9 +7,11 @@ from datetime import date, datetime, timedelta
 
 from telegram import Bot
 
+from readurlist.budget import BUDGET_MINUTES, BUDGET_WORDS, DEFAULT_BUDGET, get_budget
 from readurlist.config import Settings
 from readurlist.db import (
     DailyPick,
+    DayBudget,
     DigestRun,
     FallenOff,
     Item,
@@ -41,6 +43,7 @@ def _to_rank_item(row: Item) -> RankItem:
         skipped_at=row.skipped_at,
         restored_at=row.restored_at,
         word_count=row.word_count,
+        kind=row.kind,
     )
 
 
@@ -59,9 +62,19 @@ def persist_ranking(*, now: datetime | None = None) -> list[DailyPick]:
         rank_items = [_to_rank_item(i) for i in items]
         by_id = {i.id: i for i in items}
 
+        # A day keeps the budget its list was first built with: a change to the switch, and so
+        # a rebuild such as /digest, applies from tomorrow (owner, 2026-12-14).
+        record = session.get(DayBudget, today)
+        if record is None:
+            record = DayBudget(run_on=today, budget=get_budget(session))
+            session.add(record)
+        budget = record.budget
         session.query(DailyPick).filter(DailyPick.run_on == today).delete()
         session.query(FallenOff).filter(FallenOff.run_on == today).delete()
-        day = build_day_list(rank_items, now=now)
+        day = build_day_list(rank_items, now=now, budget_minutes=BUDGET_MINUTES[budget])
+        if budget == "paused":  # nothing becomes overdue on a paused day
+            session.commit()
+            return []
         stored: list[DailyPick] = []
         for pick in day.picks:
             row = DailyPick(
@@ -72,7 +85,6 @@ def persist_ranking(*, now: datetime | None = None) -> list[DailyPick]:
                 reason=pick.reason,
                 subject_points=pick.subject_points,
                 recency_points=pick.recency_points,
-                section=pick.section,
             )
             session.add(row)
             stored.append(row)
@@ -87,7 +99,7 @@ def persist_ranking(*, now: datetime | None = None) -> list[DailyPick]:
                 FallenOff(
                     run_on=today,
                     item_id=prev.item_id,
-                    cause=_fall_cause(item, prev.item_id, day.capped),
+                    cause=_fall_cause(item, prev.item_id, day.capped, day.too_long),
                     points_before=prev.score,
                     points_after=after.score if after else None,
                 )
@@ -118,13 +130,15 @@ def _previous_picks(session, today: date) -> list[DailyPick]:
     return session.query(DailyPick).filter(DailyPick.run_on == last).all()
 
 
-def _fall_cause(item: Item | None, item_id: int, capped: set[int]) -> str:
+def _fall_cause(item: Item | None, item_id: int, capped: set[int], too_long: set[int]) -> str:
     if item is None:
         return "gone"  # deleted, or no longer ready
     if item.read_at is not None:
         return "read"
     if item.skipped_at is not None:
         return "skipped"
+    if item_id in too_long:
+        return "too_long"
     if item_id in capped:
         return "subject_full"
     return "outscored"
@@ -161,6 +175,7 @@ FALL_CAUSES = {
     "skipped": "you skipped it",
     "outscored": "outscored by newer saves",
     "subject_full": "its subject already has two picks",
+    "too_long": "longer than your budget",
     "gone": "no longer in the pile",
 }
 
@@ -221,7 +236,7 @@ def unfetched_line(session, site_url: str) -> str:
 
 
 def format_digest(run_on: date, site_url: str) -> str:
-    """The day's list: short section, long section, fallen off, what waits on Unfetched."""
+    """The day's list under its budget and a link to Today, fallen off, what waits on Unfetched."""
     session = get_session()
     try:
         picks = (
@@ -232,18 +247,20 @@ def format_digest(run_on: date, site_url: str) -> str:
         )
         if not picks:
             return "No unread articles to rank today."
-        lines = ["Today's reads\n"]
+        record = session.get(DayBudget, run_on)
+        budget = record.budget if record else DEFAULT_BUDGET
+        base = (site_url or "").rstrip("/")
+        top = f"Today's reads · budget {BUDGET_WORDS.get(budget, budget)}"
+        if base:
+            top += f"\nChange it on Today: {base}/"
+        lines = [top + "\n"]
         n = 0
-        for section, heading in (("short", "Short reads"), ("long", "Long read")):
-            rows = [p for p in picks if (p.section or "short") == section]
-            if rows:
-                lines.append(heading)
-            for pick in rows:
-                item = session.get(Item, pick.item_id)
-                if item is None:
-                    continue
-                n += 1
-                lines.append(_pick_line(n, pick, item, site_url))
+        for pick in picks:
+            item = session.get(Item, pick.item_id)
+            if item is None:
+                continue
+            n += 1
+            lines.append(_pick_line(n, pick, item, site_url))
         fallen = session.query(FallenOff).filter(FallenOff.run_on == run_on).all()
         if fallen:
             lines.append("Fallen off since the last list")

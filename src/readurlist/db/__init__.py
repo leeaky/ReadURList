@@ -113,10 +113,29 @@ class FallenOff(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     run_on: Mapped[date] = mapped_column(Date, index=True)
     item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), index=True)
-    # read | skipped | outscored | subject_full | gone
+    # read | skipped | outscored | subject_full | too_long | gone
     cause: Mapped[str] = mapped_column(String(16))
     points_before: Mapped[float] = mapped_column(Float)
     points_after: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+
+class BudgetSetting(Base):
+    """The daily budget (build map stage 17): '30', '60' or 'paused'. One row, id 1; the website sets it."""
+
+    __tablename__ = "budget_setting"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    budget: Mapped[str] = mapped_column(String(8), default="30")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DayBudget(Base):
+    """The budget each day's list was built with, paused days included (stage 19 counts days from it)."""
+
+    __tablename__ = "day_budgets"
+
+    run_on: Mapped[date] = mapped_column(Date, primary_key=True)
+    budget: Mapped[str] = mapped_column(String(8))
 
 
 class DigestRun(Base):

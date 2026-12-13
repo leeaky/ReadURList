@@ -20,7 +20,7 @@ def word_count(text: str) -> int:
 def effort(words: int) -> tuple[str, int]:
     """(label, minutes) for a word count."""
     label = "short" if words / WORDS_PER_MINUTE < SHORT_UNDER_MINUTES else "long"
-    return label, max(1, round(words / WORDS_PER_MINUTE))
+    return label, max(1, int(words / WORDS_PER_MINUTE + 0.5))  # halves round up, as on the website
 
 
 # Stage 14: a paper is read through its gist, which the day's budget counts as 15 minutes.

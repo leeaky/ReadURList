@@ -7,14 +7,14 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** Under an empty Long read: what waits on Unfetched (stage 14). */
-export function noLongReadLine(papers: number, pages: number): string {
-  if (papers + pages === 0) return "No long read ready.";
+/** Under the list: what waits on Unfetched (stage 14), or null when nothing does. */
+export function waitingLine(papers: number, pages: number): string | null {
+  if (papers + pages === 0) return null;
   const parts = [
     papers ? count(papers, "paper", "papers") : "",
     pages ? count(pages, "page to paste", "pages to paste") : "",
   ].filter(Boolean);
-  return `No long read ready. ${papers + pages} waiting on Unfetched (${parts.join(", ")}).`;
+  return `${papers + pages} waiting on Unfetched (${parts.join(", ")}).`;
 }
 
 export function pointsLine(
@@ -25,18 +25,12 @@ export function pointsLine(
   return `subject ${subject} + recency ${recency} = ${subject + recency} points`;
 }
 
-export function splitSections<T extends { section?: string | null }>(picks: T[]) {
-  return {
-    short: picks.filter((p) => (p.section ?? "short") !== "long"),
-    long: picks.filter((p) => p.section === "long"),
-  };
-}
-
 const FALL_CAUSES: Record<string, string> = {
   read: "you read it",
   skipped: "you skipped it",
   outscored: "outscored by newer saves",
   subject_full: "its subject already has two picks",
+  too_long: "longer than your budget",
   gone: "no longer in the pile",
 };
 

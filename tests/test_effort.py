@@ -87,3 +87,9 @@ def test_backfill_labels_older_ready_items_once(tmp_path):
     assert _words(old) == 70
     assert _words(stub) is None
     assert backfill_word_counts() == 0  # already done
+
+
+def test_a_half_minute_rounds_up_like_the_website():
+    # 575 words is exactly 2.5 minutes; the website's Math.round gives 3 (Python's round gives 2).
+    assert effort(575)[1] == 3
+    assert effort(805)[1] == 4  # 3.5 minutes

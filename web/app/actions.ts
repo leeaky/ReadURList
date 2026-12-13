@@ -38,6 +38,7 @@ import {
   paperUploadGuard,
 } from "@/lib/gist";
 import { parseTakeaway, takeawayRow } from "@/lib/after-read";
+import { parseBudget } from "@/lib/budget";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
 
 function revalidateCorpus() {
@@ -181,6 +182,21 @@ export async function editTakeaway(
   }
   revalidateItem(itemId);
   return { ok: true, done: true };
+}
+
+/** The daily budget switch on Today (stage 17 (a)): stays until changed; the next daily list follows it. */
+export async function setBudget(value: string) {
+  const budget = parseBudget(value);
+  if (!budget) {
+    return;
+  }
+  const { error } = await supabaseAdmin()
+    .from("budget_setting")
+    .upsert({ id: 1, budget, updated_at: new Date().toISOString() });
+  if (error) {
+    throw new Error(error.message);
+  }
+  revalidatePath("/");
 }
 
 /** Later (stage 15 (a)): the item stays in the pile; the date restarts stage 18's clock. */

@@ -4,15 +4,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Sequence
 
-from readurlist.effort import effort
+from readurlist.effort import GIST_MINUTES, effort
 
 # Build map stage 5: two parts out of 100 (owner, 2026-10-31: "A").
 SUBJECT_POINTS = 65
 RECENCY_POINTS = 35
 
-# Stage 6: 3 short + 1 long (owner, 2026-10-31: "A"); at most two per subject.
-SHORT_PICKS = 3
-LONG_PICKS = 1
+# At most two per subject (stage 6). Stage 17 replaced the 3 short + 1 long with a time budget.
 PER_SUBJECT = 2
 
 
@@ -28,6 +26,7 @@ class RankItem:
     skipped_at: datetime | None = None
     restored_at: datetime | None = None
     word_count: int | None = None
+    kind: str | None = None
 
 
 @dataclass
@@ -38,7 +37,8 @@ class Pick:
     rank: int = 0
     subject_points: int = 0
     recency_points: int = 0
-    section: str = "short"
+    section: str | None = None  # unused since stage 17; the column stays
+    minutes: int = 0
 
 
 @dataclass
@@ -46,8 +46,10 @@ class DayList:
     picks: list[Pick]
     # Every unread item's score, picked or not (for "points after" on fallen-off links).
     scores: dict[int, Pick] = field(default_factory=dict)
-    # Unread items that scored into their section but lost out to the per-subject cap.
+    # Unread items that would have fit the budget but lost out to the per-subject cap.
     capped: set[int] = field(default_factory=set)
+    # Unread items longer than the whole budget: they can never be on this day's list.
+    too_long: set[int] = field(default_factory=set)
 
 
 def _norm(text: str) -> str:
@@ -101,14 +103,19 @@ def _reason(item: RankItem, *, same_subject: int, age_days: float, subject: int,
     return f"{lead} (subject {subject} + recency {recency} = {subject + recency})"
 
 
-def _section(item: RankItem) -> str:
-    # Unknown length (no word count) counts as short.
-    if item.word_count is None:
-        return "short"
-    return effort(item.word_count)[0]
+def item_minutes(item: RankItem) -> int:
+    """What the item costs the day's budget: a paper's gist is 15 minutes, an essay its reading time."""
+    if item.kind == "paper" or item.word_count is None:  # unknown length counts as a gist
+        return GIST_MINUTES
+    return effort(item.word_count)[1]
 
 
-def build_day_list(items: Sequence[RankItem], *, now: datetime) -> DayList:
+def build_day_list(
+    items: Sequence[RankItem], *, now: datetime, budget_minutes: int | None
+) -> DayList:
+    """Fill the budget: highest score first, taking each item that still fits. None = paused."""
+    if budget_minutes is None:
+        return DayList(picks=[])
     unread = [i for i in items if i.read_at is None and i.skipped_at is None]
     counts = _subject_counts(unread)
     biggest = max(counts.values(), default=1)
@@ -125,27 +132,30 @@ def build_day_list(items: Sequence[RankItem], *, now: datetime) -> DayList:
             reason=_reason(item, same_subject=same, age_days=age, subject=subject, recency=recency),
             subject_points=subject,
             recency_points=recency,
-            section=_section(item),
+            minutes=item_minutes(item),
         )
 
     by_id = {i.id: i for i in unread}
     ordered = sorted(scores.values(), key=lambda p: (-p.score, p.item_id))
-    room = {"short": SHORT_PICKS, "long": LONG_PICKS}
+    left = budget_minutes
     per_subject: dict[str, int] = {}
     picks: list[Pick] = []
     capped: set[int] = set()
+    too_long: set[int] = set()
     for pick in ordered:
-        if room[pick.section] == 0:
+        if pick.minutes > budget_minutes:
+            too_long.add(pick.item_id)
+            continue
+        if pick.minutes > left:
             continue
         key = _norm(by_id[pick.item_id].subject) or "misc"
         if per_subject.get(key, 0) >= PER_SUBJECT:
             capped.add(pick.item_id)
             continue
         per_subject[key] = per_subject.get(key, 0) + 1
-        room[pick.section] -= 1
+        left -= pick.minutes
         picks.append(pick)
 
-    for rank, pick in enumerate(sorted(picks, key=lambda p: p.section != "short"), 1):
+    for rank, pick in enumerate(picks, 1):
         pick.rank = rank
-    picks.sort(key=lambda p: p.rank)
-    return DayList(picks=picks, scores=scores, capped=capped)
+    return DayList(picks=picks, scores=scores, capped=capped, too_long=too_long)

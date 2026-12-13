@@ -2,7 +2,7 @@
 from test_gist import GOOD, PAPER_TEXT, GistLLM
 
 from readurlist.config import Settings
-from readurlist.db import Item, get_session, init_db
+from readurlist.db import BudgetSetting, Item, get_session, init_db
 from readurlist.ingest import gist_pass
 
 # Built at import, before conftest blanks the key: blank it here too, so nothing can reach OpenAI.
@@ -185,6 +185,10 @@ def test_a_gist_writer_that_cannot_be_built_does_not_stop_the_daily_list(tmp_pat
 
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     _add("https://example.com/e", kind="essay", pdf_url=None)
+    session = get_session()
+    session.merge(BudgetSetting(id=1, budget="60"))  # the 45-minute essay fits an hour
+    session.commit()
+    session.close()
 
     def broken(settings):
         raise ValueError("gist provider 'anthropic' isn't built yet; use 'openai'")
