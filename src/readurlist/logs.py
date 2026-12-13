@@ -6,7 +6,9 @@ import logging
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote
+
+from sqlalchemy.engine import make_url
 
 from readurlist.config import Settings
 
@@ -15,9 +17,14 @@ class _Redacting(logging.Formatter):
     def __init__(self, settings: Settings):
         super().__init__("%(asctime)s %(levelname)s [%(name)s] %(message)s")
         secrets = [settings.telegram_bot_token, settings.groq_api_key, settings.openai_api_key]
-        password = urlsplit(settings.database_url).password
-        if password:
-            secrets += [settings.database_url, password, unquote(password)]
+        url = settings.database_url
+        try:  # read it as the database library does: urlsplit trips on #, ?, / and []
+            password = make_url(url).password
+        except Exception:
+            secrets.append(url)  # unreadable, so blank all of it; init_db reports the error
+        else:
+            if password:
+                secrets += [url, password, quote(password, safe="")]
         # Longest first, so the whole URL is blanked before the password inside it.
         self._secrets = sorted({s for s in secrets if len(s) > 3}, key=len, reverse=True)
 

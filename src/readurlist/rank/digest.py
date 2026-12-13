@@ -26,4 +26,4 @@ def split_message(blocks: list[str], limit: int = MESSAGE_LIMIT) -> list[str]:
             parts[-1] += "\n" + piece
         else:
             parts.append(piece)
-    return parts
+    return [p for p in parts if p.strip()]  # Telegram rejects a blank message

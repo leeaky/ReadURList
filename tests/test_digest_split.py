@@ -100,7 +100,18 @@ def test_a_short_digest_is_one_message_unchanged(tmp_path, monkeypatch):
     _day(monkeypatch, tmp_path, picks=3)
     bot = _Bot()
     assert _send(bot) is True
-    assert [m["text"] for m in bot.sent] == [format_digest(MON, SITE)]
+    # Spelled out, so it is checked against the single message sent before the split.
+    picks = "".join(
+        f"{n}. Title {n} {'t' * 80}\nEssay · 4 min\n{'s' * 237}…\n"
+        f"Why: You keep saving a (9 unread in a)\n\n"
+        for n in (1, 2, 3)
+    )
+    expected = (
+        f"Today's reads · budget 1 hour\nChange it on Today: {SITE}/\n\n{picks}\n"
+        "Last week: no budget days (paused all week) · 0 takeaways.\n\n"
+        f"Unfetched: 1 waiting (1 page to paste): {SITE}/unfetched"
+    )
+    assert [m["text"] for m in bot.sent] == [expected]
 
 
 def test_an_oversize_fallen_off_list_still_fits_each_message(tmp_path, monkeypatch):
@@ -128,3 +139,11 @@ def test_a_failed_part_leaves_the_day_unrecorded(tmp_path, monkeypatch):
         _send(bot)
     assert len(bot.sent) == 1
     assert not _recorded()
+
+
+def test_no_message_is_blank():
+    from readurlist.rank.digest import split_message
+
+    parts = split_message(["x" * LIMIT + "\n\ntail"], limit=LIMIT)
+    assert parts == ["x" * LIMIT, "\ntail"]
+    assert split_message(["x" * LIMIT, ""], limit=LIMIT) == ["x" * LIMIT]

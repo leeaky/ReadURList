@@ -2,6 +2,7 @@
 
 import logging
 from logging.handlers import RotatingFileHandler
+from urllib.parse import quote
 
 import pytest
 
@@ -85,3 +86,28 @@ def test_the_worker_logs_a_crash_to_the_file_in_the_repo_data_folder(tmp_path, m
         main_module.main()
     text = path.read_text(encoding="utf-8")
     assert "Worker stopped" in text and "database is unreachable" in text
+
+
+# SQLAlchemy reads these passwords; urllib's urlsplit does not.
+@pytest.mark.parametrize("password", ["pa#ss-word", "pa?ss-word", "pa/ss-word", "pa[ss-word", "pa]ss word"])
+def test_an_awkward_database_password_is_blanked_and_the_worker_starts(tmp_path, password):
+    url = f"postgresql+psycopg://postgres.ref:{password}@db.example.com:5432/postgres"
+    settings = Settings(telegram_bot_token=TOKEN, telegram_user_id=1, groq_api_key=GROQ,
+                        database_url=url)
+    path = tmp_path / "worker.log"
+    setup_logging(settings, path)
+    encoded = quote(password, safe="")
+    logging.getLogger("readurlist.test").warning("%s | %s | %s", url, password, encoded)
+
+    text = path.read_text(encoding="utf-8")
+    assert "*** | *** | ***" in text
+    assert password not in text and encoded not in text
+
+
+def test_a_database_url_that_cannot_be_read_is_blanked_whole(tmp_path):
+    url = "postgresql://user:secret@db.example.com:not-a-port/postgres"
+    path = tmp_path / "worker.log"
+    setup_logging(Settings(telegram_bot_token=TOKEN, telegram_user_id=1, groq_api_key=GROQ,
+                           database_url=url), path)
+    logging.getLogger("readurlist.test").warning("bad url %s", url)
+    assert "bad url ***" in path.read_text(encoding="utf-8")
