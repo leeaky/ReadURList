@@ -482,7 +482,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stages 14, 15
 - **Produces:** a list that fits the day, and the days on budget that stage 19 counts.
 - **Terms:** Daily budget, Track, Reading time, Score, Fallen off
-- **Status:** not started
+- **Status:** done
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — In the stage 17 check: the list takes items highest score first, each one that still fits, so the result depends on the scores; the suggested deep conversation is dropped, and Go deeper stays your choice after any gist (owner: "Drop").
 - **Tasks:**
@@ -494,8 +494,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
     Detail: Done 2026-12-14: a paused day writes no picks and no fallen-off rows (nothing becomes overdue), Telegram sends nothing, and Today says "Paused today: no list, and nothing is overdue."
   - [x] (d) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-14. Code review: done. Fixed: a rebuild such as /digest keeps the day's budget until tomorrow (owner, 2026-12-14: "Keep today's budget until tomorrow"); a half minute rounds up in the worker as it does on the website. UX review: not done until fixes. Fixed: keyboard focus stays on the switch after you press it; the chosen budget has a tick, bold text and a tint, not colour alone; the note and the minutes in the list heading are darker. Left as is: the shared button border and the site-wide muted text are faint, the ranking blurb pushes the switch down on phones, and the paused view shows empty Topics and Tags headings in the sidebar.
-  - [ ] (e) Deploy (you): migrate live if the setting is stored in the database, merge, update the live worker.
-    Detail: migrate first with `20261214000000_daily_budget.sql` (live backed up by the script): the merged Today page asks for the two new tables and fails without them. Then merge, then `.\scripts\live-worker-update.ps1`, then check the next day's Telegram list.
+  - [x] (e) Deploy (you): migrate live if the setting is stored in the database, merge, update the live worker.
+    Detail: migrate first with `20261214000000_daily_budget.sql` (live backed up by the script): the merged Today page asks for the two new tables and fails without them. Then merge, then `.\scripts\live-worker-update.ps1`, then check the next day's Telegram list. Done 2026-12-14: live backed up and migrated with `20261214000000_daily_budget.sql`, PR 41 merged (`ac68892`), and the live worker updated (one `readurlist.exe`, PID 32272). Live runs at 30 minutes until you move the switch. The first list built under the budget is the next daily one; check it then.
 - **How we know:** with a budget of 30 minutes and a pile of 3 papers with gists and 2 essays of 12 and 40 minutes, the list adds up to 30 minutes or less, for example two gists. At 1 hour, with 2 papers with gists, a paper waiting for its PDF, and essays of 40 and 8 minutes: if the gists score highest, the list is both gists and the 8-minute essay (38 minutes); if the 40-minute essay scores highest, then a gist, it's those two (55 minutes); the waiting paper is never on it. Paused, Telegram sends nothing that day.
 - **Issues:** none
 
