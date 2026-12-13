@@ -512,7 +512,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
   - [x] (a) An "Unread 3+ months" filter in All, replacing "Stale 14+", with Skip and Keep on each item.
     Detail: built 2026-12-14: 3 calendar months from the later of the save date and `later_at`; Keep stamps `later_at` (no database change); the old `?status=stale` link opens the new filter. Owner: "need to be harsh to trim the growing list" (Q15). The date of the last Later or Keep is stored with the item (stage 15 (b)).
   - [x] (b) An item you leave alone stays in the filter and in the pile, and is still offered in day lists.
-  - [ ] (c) Code review and UX review, each in a separate session.
+  - [x] (c) Code review and UX review, each in a separate session.
+    Detail: both ran 2026-12-14. Code review: no bugs. UX review (read from the code, not in a browser): fixed with a one-line explainer under the chips and a plain empty state. Left as is: Skip and Keep show only on an expanded card, and Keep's card label reads "Later <date>" (owner questions in PR).
   - [ ] (d) Deploy (you): merge.
 - **How we know:** today is 2026-12-11. An essay saved on 2026-08-20 and never touched is under "Unread 3+ months"; a paper saved on 2026-07-01 with Later pressed on 2026-11-30 isn't, until 2027-02-28. Skip on the essay moves it to Skipped in All; Keep instead takes it out of the filter until 2027-03-11.
 - **Issues:** none
