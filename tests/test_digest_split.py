@@ -2,12 +2,15 @@
 
 import asyncio
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
 import readurlist.rank.run as run_module
+from readurlist.bot.handlers import handle_digest
 from readurlist.config import Settings
 from readurlist.db import DailyPick, DayBudget, DigestRun, FallenOff, Item, get_session, init_db
+from readurlist.rank.digest import split_message
 from readurlist.rank.run import format_digest, run_digest_job
 
 MON = date(2026, 12, 14)
@@ -161,3 +164,38 @@ def test_a_digest_of_exactly_one_message_is_not_numbered():
     from readurlist.rank.digest import split_message
 
     assert split_message(["x" * LIMIT], limit=LIMIT) == ["x" * LIMIT]
+
+
+class _Message:
+    def __init__(self):
+        self.replies = []
+
+    async def reply_text(self, text):
+        self.replies.append(text)
+
+
+def _digest_command(bot) -> list[str]:
+    settings = Settings(telegram_bot_token="x", telegram_user_id=1, groq_api_key="x",
+                        database_url="sqlite://", site_url=SITE)
+    message = _Message()
+    update = SimpleNamespace(effective_user=SimpleNamespace(id=1), message=message)
+    context = SimpleNamespace(bot=bot, application=SimpleNamespace(
+        bot_data={"settings": settings, "llm": None}))
+    asyncio.run(handle_digest(update, context))
+    return message.replies
+
+
+def test_digest_command_says_how_far_a_failed_send_got(tmp_path, monkeypatch):
+    _day(monkeypatch, tmp_path, picks=15)
+    bot = _Bot(fail_on=2)
+    total = len(split_message(run_module._digest_blocks(MON, SITE)))
+    assert _digest_command(bot) == [
+        "Running ranking…",
+        f"Sent 1 of {total} parts. Send /digest to resend the whole list.",
+    ]
+    assert not _recorded()
+
+
+def test_digest_command_reports_the_error_when_nothing_was_sent(tmp_path, monkeypatch):
+    _day(monkeypatch, tmp_path, picks=15)
+    assert _digest_command(_Bot(fail_on=1))[-1] == "Digest failed: Telegram is down"

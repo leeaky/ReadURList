@@ -7,7 +7,7 @@ import re
 from readurlist.db import mark_item_read, mark_item_skipped
 from readurlist.ingest import INGEST_HELD, INGEST_PENDING_BODY, ingest_url
 from readurlist.ingest.extract import find_urls
-from readurlist.rank.run import run_digest_job
+from readurlist.rank.run import PartlySent, run_digest_job
 
 logger = logging.getLogger(__name__)
 PAPER_WORD = re.compile(r"\bpaper\b", re.IGNORECASE)
@@ -116,6 +116,10 @@ async def handle_digest(update, context) -> None:
     await update.message.reply_text("Running ranking…")
     try:
         sent = await run_digest_job(context.bot, settings, llm, force=True)
+    except PartlySent as exc:
+        logger.exception("Manual digest failed")
+        await update.message.reply_text(f"{exc}. Send /digest to resend the whole list.")
+        return
     except Exception as exc:
         logger.exception("Manual digest failed")
         await update.message.reply_text(f"Digest failed: {exc}")

@@ -288,6 +288,13 @@ def _digest_blocks(run_on: date, site_url: str) -> list[str]:
         session.close()
 
 
+class PartlySent(Exception):
+    """A split digest failed after some of its parts had gone out."""
+
+    def __init__(self, sent: int, total: int):
+        super().__init__(f"Sent {sent} of {total} parts")
+
+
 async def run_digest_job(
     bot: Bot,
     settings: Settings,
@@ -339,12 +346,18 @@ async def run_digest_job(
         logger.info("Force digest: ranking updated, Telegram suppressed (already sent %s)", today)
         return False
 
-    for part in split_message(_digest_blocks(today, settings.site_url)):
-        await bot.send_message(
-            chat_id=settings.telegram_user_id,
-            text=part,
-            disable_web_page_preview=True,
-        )
+    parts = split_message(_digest_blocks(today, settings.site_url))
+    for sent, part in enumerate(parts):
+        try:
+            await bot.send_message(
+                chat_id=settings.telegram_user_id,
+                text=part,
+                disable_web_page_preview=True,
+            )
+        except Exception as exc:
+            if sent:
+                raise PartlySent(sent, len(parts)) from exc
+            raise
     _record_digest_run(today)  # only once every part is out
     logger.info("Sent digest for %s (%s picks)", today, len(picks))
     return True
