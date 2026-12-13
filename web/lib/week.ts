@@ -1,44 +1,45 @@
-// Is it working? (build map stage 10) — same counts as the worker's
-// src/readurlist/rank/week.py, over the last 7 days.
+// Is it working? (build map stage 19) — same rule as the worker's
+// src/readurlist/rank/week.py, over the last 7 days. A day on budget is a day that
+// isn't paused with at least one item marked Done or Go deeper; the week is working
+// when at least half its budget days were on budget; takeaways are a plain count.
+// Paused days count neither way (Q16). A day is a Melbourne calendar day (owner, 2026-12-14).
 
-export type WeekStats = {
-  shown: number;
-  read: number;
-  skipped: number;
-  pileThen: number;
-  pileNow: number;
+export type WeekStats = { budgetDays: number; onBudget: number; takeaways: number };
+
+type WeekInput = {
+  budgetDays: { run_on: string; budget: string }[];
+  items: { read_at?: string | null; deeper_at?: string | null }[];
+  takeawayDates: string[];
+  from: string; // YYYY-MM-DD, inclusive
+  to: string; // YYYY-MM-DD, inclusive
 };
 
-type Dated = { read_at?: string | null; skipped_at?: string | null };
+const MELBOURNE = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" });
 
-function before(value: string | null | undefined, since: Date): boolean {
-  return value != null && new Date(value).getTime() < since.getTime();
-}
+/** The Melbourne calendar day (YYYY-MM-DD) of a moment; "en-CA" formats as year-month-day. */
+export const melbourneDay = (moment: string | Date) => MELBOURNE.format(new Date(moment));
 
-export function weekStats(
-  picks: (Dated & { item_id: number })[],
-  readyItems: (Dated & { created_at?: string | null })[],
-  since: Date,
-): WeekStats {
-  const shown = new Map<number, Dated>();
-  for (const pick of picks) shown.set(pick.item_id, pick);
-  const rows = [...shown.values()];
+const dayOf = melbourneDay;
+
+export function weekStats({ budgetDays, items, takeawayDates, from, to }: WeekInput): WeekStats {
+  const inWeek = (d: string) => d >= from && d <= to;
+  const budget = new Set(
+    budgetDays.filter((d) => d.budget !== "paused" && inWeek(d.run_on)).map((d) => d.run_on),
+  );
+  const active = new Set<string>();
+  for (const item of items) {
+    for (const stamp of [item.read_at, item.deeper_at]) if (stamp) active.add(dayOf(stamp));
+  }
   return {
-    shown: rows.length,
-    read: rows.filter((r) => r.read_at).length,
-    skipped: rows.filter((r) => !r.read_at && r.skipped_at).length,
-    pileThen: readyItems.filter(
-      (i) =>
-        before(i.created_at, since) && !before(i.read_at, since) && !before(i.skipped_at, since),
-    ).length,
-    pileNow: readyItems.filter((i) => !i.read_at && !i.skipped_at).length,
+    budgetDays: budget.size,
+    onBudget: [...budget].filter((d) => active.has(d)).length,
+    takeaways: takeawayDates.filter((s) => inWeek(dayOf(s))).length,
   };
 }
 
 export function weekLine(stats: WeekStats, label: string): string {
-  const pile = `Unread pile ${stats.pileThen} → ${stats.pileNow}.`;
-  if (stats.shown === 0) return `${label}: no picks shown. ${pile}`;
-  const rate = Math.round((100 * stats.read) / stats.shown);
-  const verdict = stats.read * 2 >= stats.shown ? "working" : "below half: tune the ranking";
-  return `${label}: read ${stats.read} of ${stats.shown} picks (${rate}%, ${verdict}). Skipped ${stats.skipped}. ${pile}`;
+  const count = `${stats.takeaways} takeaway${stats.takeaways === 1 ? "" : "s"}`;
+  if (stats.budgetDays === 0) return `${label}: no budget days (paused all week) · ${count}.`;
+  const verdict = stats.onBudget * 2 >= stats.budgetDays ? "Working." : "Not yet working.";
+  return `${label}: ${stats.onBudget} of ${stats.budgetDays} day${stats.budgetDays === 1 ? "" : "s"} on budget · ${count}. ${verdict}`;
 }

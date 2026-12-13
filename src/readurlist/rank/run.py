@@ -235,6 +235,10 @@ def unfetched_line(session, site_url: str) -> str:
     return f"Unfetched: {total} waiting ({', '.join(p for p in parts if p)}){where}"
 
 
+def _last_week_line(monday: date) -> str:
+    return week_line(week_stats(monday - timedelta(days=7), monday - timedelta(days=1)))
+
+
 def format_digest(run_on: date, site_url: str) -> str:
     """The day's list under its budget and a link to Today, fallen off, what waits on Unfetched."""
     session = get_session()
@@ -245,9 +249,11 @@ def format_digest(run_on: date, site_url: str) -> str:
             .order_by(DailyPick.rank)
             .all()
         )
-        if not picks:
-            return "No unread articles to rank today."
         record = session.get(DayBudget, run_on)
+        if not picks:
+            if run_on.weekday() == 0:  # Monday's line goes out even with no list (stage 19)
+                return _last_week_line(run_on)
+            return "No unread articles to rank today."
         budget = record.budget if record else DEFAULT_BUDGET
         base = (site_url or "").rstrip("/")
         top = f"Today's reads · budget {BUDGET_WORDS.get(budget, budget)}"
@@ -265,9 +271,8 @@ def format_digest(run_on: date, site_url: str) -> str:
         if fallen:
             lines.append("Fallen off since the last list")
             lines += [_fall_line(row, session.get(Item, row.item_id)) for row in fallen]
-        if run_on.weekday() == 0:  # Monday: one line on the week before (stage 10)
-            stats = week_stats(run_on - timedelta(days=7), run_on - timedelta(days=1))
-            lines.append("\n" + week_line(stats))
+        if run_on.weekday() == 0:  # Monday: one line on the week before (stages 10, 19)
+            lines.append("\n" + _last_week_line(run_on))
         waiting = unfetched_line(session, site_url)
         if waiting:
             lines.append("\n" + waiting)
@@ -316,8 +321,9 @@ async def run_digest_job(
     today = date.today()
     picks = persist_ranking()
     if not picks:
-        logger.info("No unread picks — not sending a digest")
-        return False
+        if today.weekday() != 0:  # Monday's line is sent even paused or with an empty pile
+            logger.info("No unread picks — not sending a digest")
+            return False
     existing = _existing_digest_run(today)
     if not force and not should_send_digest(existing_run_on=existing, today=today):
         logger.info("Digest already sent for %s — skipping Telegram", today)

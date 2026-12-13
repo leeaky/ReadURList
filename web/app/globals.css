@@ -1148,7 +1148,11 @@ section + section .section-title {
 .week-panel {
   border-top: 1px solid var(--color-divider);
   padding-top: var(--space-3);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.week-panel .text-muted {
+  opacity: 0.75; /* 0.55 is under 4.5:1 on the light theme (stage 19 UX review) */
 }
 
 /* Stage 14: a paper's gist page. */

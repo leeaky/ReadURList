@@ -1,48 +1,87 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { weekLine, weekStats } from "./week.ts";
+import { melbourneDay, weekLine, weekStats } from "./week.ts";
 
-const SINCE = new Date("2026-10-26T00:00:00Z");
-const before = "2026-10-20T09:00:00Z";
-const during = "2026-10-28T12:00:00Z";
+const FROM = "2026-10-26";
+const TO = "2026-11-01";
+const day = (n: number) => `2026-10-${26 + n}`; // 26th to 31st, then n=6 is 1 Nov
+const at = (iso: string) => `${iso}T12:00:00Z`;
 
 describe("7-day numbers", () => {
-  it("counts distinct picks shown, read and skipped", () => {
-    const picks = [
-      { item_id: 1, read_at: during, skipped_at: null },
-      { item_id: 1, read_at: during, skipped_at: null },
-      { item_id: 2, read_at: null, skipped_at: during },
-      { item_id: 3, read_at: null, skipped_at: null },
+  it("3 of 5 budget days with something Done or taken deeper, 2 paused days, 2 takeaways", () => {
+    const days = [
+      ...[0, 1, 2, 3, 4].map((n) => ({ run_on: day(n), budget: "30" })),
+      { run_on: "2026-10-31", budget: "paused" },
+      { run_on: "2026-11-01", budget: "paused" },
     ];
-    const stats = weekStats(picks, [], SINCE);
-    assert.deepEqual([stats.shown, stats.read, stats.skipped], [3, 1, 1]);
+    const items = [
+      { read_at: at(day(0)), deeper_at: null },
+      { read_at: at(day(0)), deeper_at: null }, // same day again: one day
+      { read_at: at(day(1)), deeper_at: null },
+      { read_at: null, deeper_at: at(day(2)) }, // Go deeper counts like Done
+      { read_at: at("2026-10-31"), deeper_at: null }, // paused day: neither way
+    ];
+    const stats = weekStats({
+      budgetDays: days,
+      items,
+      takeawayDates: [at(day(0)), at(day(1))],
+      from: FROM,
+      to: TO,
+    });
+    assert.deepEqual(stats, { budgetDays: 5, onBudget: 3, takeaways: 2 });
   });
 
-  it("works out the pile a week ago from dates", () => {
-    const items = [
-      { created_at: before, read_at: null, skipped_at: null }, // then and now
-      { created_at: before, read_at: during, skipped_at: null }, // then only
-      { created_at: before, read_at: "2026-10-24T12:00:00Z", skipped_at: null }, // neither
-      { created_at: during, read_at: null, skipped_at: null }, // now only
-    ];
-    const stats = weekStats([], items, SINCE);
-    assert.deepEqual([stats.pileThen, stats.pileNow], [2, 2]);
+  it("counts a day in Melbourne, not UTC", () => {
+    // 00:30 on the 28th in Melbourne (AEDT) is 13:30 UTC on the 27th
+    assert.equal(melbourneDay("2026-10-27T13:30:00Z"), "2026-10-28");
+    assert.equal(melbourneDay("2026-06-27T13:30:00Z"), "2026-06-27"); // AEST in winter: 23:30 same day
+    const stats = weekStats({
+      budgetDays: [{ run_on: "2026-10-28", budget: "30" }],
+      items: [{ read_at: "2026-10-27T13:30:00Z", deeper_at: null }],
+      takeawayDates: ["2026-10-27T13:30:00Z"],
+      from: FROM,
+      to: TO,
+    });
+    assert.deepEqual(stats, { budgetDays: 1, onBudget: 1, takeaways: 1 });
+  });
+
+  it("ignores days and takeaways outside the window", () => {
+    const stats = weekStats({
+      budgetDays: [{ run_on: "2026-10-25", budget: "30" }, { run_on: day(0), budget: "60" }],
+      items: [{ read_at: at("2026-10-25"), deeper_at: at("2026-11-02") }],
+      takeawayDates: [at("2026-10-25")],
+      from: FROM,
+      to: TO,
+    });
+    assert.deepEqual(stats, { budgetDays: 1, onBudget: 0, takeaways: 0 });
   });
 });
 
 describe("7-day line", () => {
-  it("gives the read rate and verdict, pile for background", () => {
+  it("says working at half or more, not yet below", () => {
     assert.equal(
-      weekLine({ shown: 12, read: 5, skipped: 3, pileThen: 140, pileNow: 142 }, "Last 7 days"),
-      "Last 7 days: read 5 of 12 picks (42%, below half: tune the ranking). Skipped 3. Unread pile 140 → 142.",
+      weekLine({ budgetDays: 5, onBudget: 3, takeaways: 2 }, "Last 7 days"),
+      "Last 7 days: 3 of 5 days on budget · 2 takeaways. Working.",
     );
     assert.equal(
-      weekLine({ shown: 10, read: 5, skipped: 0, pileThen: 9, pileNow: 7 }, "Last 7 days"),
-      "Last 7 days: read 5 of 10 picks (50%, working). Skipped 0. Unread pile 9 → 7.",
+      weekLine({ budgetDays: 5, onBudget: 2, takeaways: 0 }, "Last 7 days"),
+      "Last 7 days: 2 of 5 days on budget · 0 takeaways. Not yet working.",
     );
     assert.equal(
-      weekLine({ shown: 0, read: 0, skipped: 0, pileThen: 3, pileNow: 4 }, "Last 7 days"),
-      "Last 7 days: no picks shown. Unread pile 3 → 4.",
+      weekLine({ budgetDays: 4, onBudget: 2, takeaways: 1 }, "Last 7 days"),
+      "Last 7 days: 2 of 4 days on budget · 1 takeaway. Working.",
+    );
+  });
+  it("says 1 day, not 1 days, for a single budget day", () => {
+    assert.equal(
+      weekLine({ budgetDays: 1, onBudget: 1, takeaways: 0 }, "Last 7 days"),
+      "Last 7 days: 1 of 1 day on budget · 0 takeaways. Working.",
+    );
+  });
+  it("has no verdict when every day was paused", () => {
+    assert.equal(
+      weekLine({ budgetDays: 0, onBudget: 0, takeaways: 2 }, "Last 7 days"),
+      "Last 7 days: no budget days (paused all week) · 2 takeaways.",
     );
   });
 });
