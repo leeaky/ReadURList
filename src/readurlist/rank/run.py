@@ -62,12 +62,13 @@ def persist_ranking(*, now: datetime | None = None) -> list[DailyPick]:
         rank_items = [_to_rank_item(i) for i in items]
         by_id = {i.id: i for i in items}
 
-        budget = get_budget(session)
+        # A day keeps the budget its list was first built with: a change to the switch, and so
+        # a rebuild such as /digest, applies from tomorrow (owner, 2026-12-14).
         record = session.get(DayBudget, today)
         if record is None:
-            session.add(DayBudget(run_on=today, budget=budget))
-        else:
-            record.budget = budget
+            record = DayBudget(run_on=today, budget=get_budget(session))
+            session.add(record)
+        budget = record.budget
         session.query(DailyPick).filter(DailyPick.run_on == today).delete()
         session.query(FallenOff).filter(FallenOff.run_on == today).delete()
         day = build_day_list(rank_items, now=now, budget_minutes=BUDGET_MINUTES[budget])

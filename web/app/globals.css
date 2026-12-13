@@ -1102,6 +1102,23 @@ section + section .section-title {
   padding: 8px 16px;
 }
 
+.budget-switch .btn[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* A tick as well as colour, so the chosen budget isn't shown by colour alone. */
+.budget-switch .btn[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.budget-note,
+.today-heading .text-muted {
+  opacity: 0.75; /* darker than .text-muted: this is the only place the "from tomorrow" rule is said */
+}
+
 .budget-note {
   margin: var(--space-2) 0 0;
   font-size: 14px;

@@ -17,7 +17,7 @@ export function BudgetSwitch({
   const note = budgetNote(current, listBudget);
 
   function choose(next: Budget) {
-    if (next === current) return;
+    if (next === current || pending) return;
     setCurrent(next);
     startTransition(async () => {
       await setBudget(next);
@@ -36,7 +36,6 @@ export function BudgetSwitch({
             type="button"
             className="btn btn-secondary"
             aria-pressed={current === budget}
-            disabled={pending}
             onClick={() => choose(budget)}
           >
             {BUDGET_LABELS[budget]}

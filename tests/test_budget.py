@@ -84,15 +84,28 @@ def test_paused_has_no_list_no_fallen_off_and_is_recorded(tmp_path):
     session.close()
 
 
-def test_rebuilding_a_day_after_pausing_clears_its_list(tmp_path):
+def test_a_rebuild_keeps_the_days_budget_until_tomorrow(tmp_path):
+    # /digest rebuilds today's list; the owner's "from tomorrow" means it keeps today's budget.
+    _db(tmp_path)
+    for n in range(1, 5):
+        _add(n, 12, saved=DAY1 - timedelta(days=n))
+    assert len(persist_ranking(now=DAY1)) == 2  # 30 minutes
+    _set("paused")
+    assert len(persist_ranking(now=DAY1)) == 2  # still the 30-minute list
+    session = get_session()
+    assert session.get(DayBudget, DAY1.date()).budget == "30"
+    session.close()
+    assert persist_ranking(now=DAY2) == []  # tomorrow follows the setting
+
+
+def test_a_paused_day_stays_paused_after_the_setting_changes(tmp_path):
     _db(tmp_path)
     _add(1, 10)
-    assert len(persist_ranking(now=DAY1)) == 1
     _set("paused")
     assert persist_ranking(now=DAY1) == []
-    session = get_session()
-    assert session.query(DailyPick).count() == 0
-    session.close()
+    _set("60")
+    assert persist_ranking(now=DAY1) == []
+    assert len(persist_ranking(now=DAY2)) == 1
 
 
 def test_unpausing_gives_a_list_again_and_updates_the_day_record(tmp_path):
