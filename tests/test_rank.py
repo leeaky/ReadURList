@@ -8,7 +8,7 @@ NOW = datetime(2026, 8, 20, 8, 0, tzinfo=timezone.utc)
 
 
 def score_unread(items, *, now):
-    return build_day_list(items, now=now).picks
+    return build_day_list(items, now=now, budget_minutes=60).picks
 
 
 def _item(
@@ -124,7 +124,7 @@ def test_top_n_stable_for_same_fixture():
     first = [p.item_id for p in score_unread(items, now=NOW)]
     second = [p.item_id for p in score_unread(items, now=NOW)]
     assert first == second
-    assert len(first) == 3  # no word counts here, so all short: 3 short picks
+    assert len(first) == 4  # no word counts here: each counts 15 minutes, and 60 minutes holds four
 
 
 def test_picks_include_nonempty_reason():

@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   fallenOffWords,
-  noLongReadLine,
   pointsLine,
   reasonWords,
-  splitSections,
+  waitingLine,
 } from "./today.ts";
 
 describe("Today pick details", () => {
@@ -26,17 +25,6 @@ describe("Today pick details", () => {
     assert.equal(pointsLine(65, 34), "subject 65 + recency 34 = 99 points");
     assert.equal(pointsLine(null, 34), null);
   });
-
-  it("splits picks into short and long, missing section counting as short", () => {
-    const picks = [
-      { rank: 1, section: "short" },
-      { rank: 2, section: null },
-      { rank: 4, section: "long" },
-    ];
-    const { short, long } = splitSections(picks);
-    assert.deepEqual(short.map((p) => p.rank), [1, 2]);
-    assert.deepEqual(long.map((p) => p.rank), [4]);
-  });
 });
 
 describe("Fallen off", () => {
@@ -48,6 +36,13 @@ describe("Fallen off", () => {
     assert.deepEqual(
       fallenOffWords({ cause: "subject_full", points_before: 60, points_after: 58 }),
       { cause: "its subject already has two picks", points: "60 → 58 points" },
+    );
+  });
+
+  it("says in words when an item is longer than the whole budget", () => {
+    assert.equal(
+      fallenOffWords({ cause: "too_long", points_before: 80, points_after: 78 }).cause,
+      "longer than your budget",
     );
   });
 
@@ -67,14 +62,14 @@ describe("Fallen off", () => {
   });
 });
 
-describe("no long read line (stage 14 UX review)", () => {
+describe("what waits on Unfetched (stage 14 UX review, now under the list)", () => {
   it("counts papers and pages to paste apart, in plain words", () => {
-    assert.equal(noLongReadLine(2, 1), "No long read ready. 3 waiting on Unfetched (2 papers, 1 page to paste).");
-    assert.equal(noLongReadLine(1, 0), "No long read ready. 1 waiting on Unfetched (1 paper).");
-    assert.equal(noLongReadLine(0, 2), "No long read ready. 2 waiting on Unfetched (2 pages to paste).");
+    assert.equal(waitingLine(2, 1), "3 waiting on Unfetched (2 papers, 1 page to paste).");
+    assert.equal(waitingLine(1, 0), "1 waiting on Unfetched (1 paper).");
+    assert.equal(waitingLine(0, 2), "2 waiting on Unfetched (2 pages to paste).");
   });
 
-  it("says only that there is no long read when nothing waits", () => {
-    assert.equal(noLongReadLine(0, 0), "No long read ready.");
+  it("is empty when nothing waits", () => {
+    assert.equal(waitingLine(0, 0), null);
   });
 });

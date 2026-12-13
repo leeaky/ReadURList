@@ -166,9 +166,9 @@ def test_no_unfetched_line_when_nothing_waits(tmp_path):
     assert "Unfetched" not in format_digest(DAY1.date(), SITE)
 
 
-def test_an_empty_section_has_no_heading(tmp_path):
+def test_the_list_has_no_section_headings(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     _add("https://example.com/e", "a", kind="essay")
     persist_ranking(now=DAY1)
     text = format_digest(DAY1.date(), SITE)
-    assert "Short reads" in text and "Long read" not in text
+    assert "Short reads" not in text and "Long read" not in text

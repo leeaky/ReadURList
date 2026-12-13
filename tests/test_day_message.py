@@ -6,6 +6,7 @@ from readurlist.rank.run import format_digest, persist_ranking
 DAY1 = datetime(2026, 11, 1, 7, 0, tzinfo=timezone.utc)
 DAY2 = DAY1 + timedelta(days=1)
 SITE = "https://readurlist.example"
+TEN_MINUTES = 2300  # three of these fill the default 30-minute budget
 
 
 def _add(url: str, subject: str, saved: datetime, words: int | None = 1000,
@@ -21,14 +22,14 @@ def _add(url: str, subject: str, saved: datetime, words: int | None = 1000,
     return item_id
 
 
-def test_message_has_short_and_long_sections(tmp_path):
+def test_message_is_one_list_in_score_order_under_the_budget(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     _add("https://example.com/a", "a", DAY1)
-    _add("https://example.com/l", "b", DAY1, words=5000)
+    _add("https://example.com/l", "b", DAY1 - timedelta(days=2), words=5000)
     persist_ranking(now=DAY1)
     text = format_digest(DAY1.date(), SITE)
-    assert text.index("Short reads") < text.index("Title a") < text.index("Long read")
-    assert text.index("Long read") < text.index("Title l")
+    assert "Short reads" not in text and "Long read" not in text
+    assert text.index("budget 30 minutes") < text.index("Title a") < text.index("Title l")
     assert "Why: You keep saving a (1 unread in a)\n" in text
 
 
@@ -46,14 +47,14 @@ def test_no_long_read_line_is_gone(tmp_path):
 def test_fallen_off_note_lists_each_link_with_its_cause(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     read = _add("https://example.com/r", "a", DAY1)
-    old = _add("https://example.com/o", "c", DAY1 - timedelta(days=3))
+    old = _add("https://example.com/o", "c", DAY1 - timedelta(days=3), words=TEN_MINUTES)
     persist_ranking(now=DAY1)
     session = get_session()
     session.get(Item, read).read_at = DAY2
     session.commit()
     session.close()
     for n in range(3):
-        _add(f"https://example.com/n{n}", f"new{n}", DAY2)
+        _add(f"https://example.com/n{n}", f"new{n}", DAY2, words=TEN_MINUTES)
     persist_ranking(now=DAY2)
 
     text = format_digest(DAY2.date(), SITE)
@@ -65,14 +66,14 @@ def test_fallen_off_note_lists_each_link_with_its_cause(tmp_path):
 def test_message_gives_reasons_in_words_without_points(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     read = _add("https://example.com/r", "a", DAY1)
-    _add("https://example.com/o", "c", DAY1 - timedelta(days=3))
+    _add("https://example.com/o", "c", DAY1 - timedelta(days=3), words=TEN_MINUTES)
     persist_ranking(now=DAY1)
     session = get_session()
     session.get(Item, read).read_at = DAY2
     session.commit()
     session.close()
     for n in range(3):
-        _add(f"https://example.com/n{n}", f"new{n}", DAY2)
+        _add(f"https://example.com/n{n}", f"new{n}", DAY2, words=TEN_MINUTES)
     persist_ranking(now=DAY2)
 
     text = format_digest(DAY2.date(), SITE)
@@ -103,4 +104,4 @@ def test_daily_message_has_no_buttons(tmp_path):
     assert asyncio.run(run_digest_job(bot, settings))  # type: ignore[arg-type]
     assert len(bot.sent) == 1
     assert bot.sent[0].get("reply_markup") is None
-    assert "Short reads" in bot.sent[0]["text"]
+    assert bot.sent[0]["text"].startswith("Today's reads · budget 30 minutes")

@@ -4,15 +4,15 @@ import Link from "next/link";
 import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
 import { itemMatchesFilter } from "@/lib/filters";
-import { kindLabel } from "@/lib/effort";
-import { fallenOffWords, noLongReadLine, pointsLine, reasonWords, splitSections } from "@/lib/today";
+import { kindLabel, plannedLine } from "@/lib/effort";
+import { BUDGET_MINUTES, type Budget } from "@/lib/budget";
+import { fallenOffWords, pointsLine, reasonWords, waitingLine } from "@/lib/today";
 import type { ItemRow } from "@/lib/supabase";
 
 export type TodayPick = {
   item: ItemRow;
   reason: string;
   rank: number;
-  section: string | null;
   subjectPoints: number | null;
   recencyPoints: number | null;
 };
@@ -32,16 +32,27 @@ export function TodayList({
   waitingPapers,
   waitingPages,
   subjects,
+  listBudget,
 }: {
   picks: TodayPick[];
   fallen: FallenOff[];
   waitingPapers: number;
   waitingPages: number;
   subjects: string[];
+  /** The budget today's list was built with; null before the first list. */
+  listBudget: Budget | null;
 }) {
   const filters = useFilters();
   const visible = picks.filter((pick) => itemMatchesFilter(pick.item, filters));
 
+  if (listBudget === "paused") {
+    return (
+      <p className="empty">
+        Paused today: no list, and nothing is overdue. Pick 30 minutes or 1 hour above to get a list
+        from tomorrow.
+      </p>
+    );
+  }
   if (picks.length === 0) {
     return (
       <p className="empty">
@@ -49,7 +60,8 @@ export function TodayList({
       </p>
     );
   }
-  const { short, long } = splitSections(visible);
+  const planned = listBudget ? plannedLine(picks.map((pick) => pick.item), BUDGET_MINUTES[listBudget]) : null;
+  const waiting = waitingLine(waitingPapers, waitingPages);
 
   function cards(rows: TodayPick[]) {
     return (
@@ -73,24 +85,15 @@ export function TodayList({
     <>
       {visible.length === 0 ? <p className="empty">No articles match your filters.</p> : null}
       <section className="today-section">
-        <h2 className="today-heading">Short reads</h2>
-        {short.length > 0 ? cards(short) : <p className="empty">No short reads match.</p>}
-      </section>
-      <section className="today-section">
-        <h2 className="today-heading">Long read</h2>
-        {long.length > 0 ? (
-          cards(long)
-        ) : (
+        <h2 className="today-heading">
+          Today&apos;s list{planned ? <span className="text-muted"> · {planned}</span> : null}
+        </h2>
+        {visible.length > 0 ? cards(visible) : null}
+        {waiting ? (
           <p className="empty">
-            {noLongReadLine(waitingPapers, waitingPages)}
-            {waitingPapers + waitingPages > 0 ? (
-              <>
-                {" "}
-                <Link href="/unfetched">Open Unfetched</Link>
-              </>
-            ) : null}
+            {waiting} <Link href="/unfetched">Open Unfetched</Link>
           </p>
-        )}
+        ) : null}
       </section>
       {fallen.length > 0 ? (
         <section className="today-section today-fallen">

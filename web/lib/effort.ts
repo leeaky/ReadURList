@@ -38,6 +38,21 @@ export function kindLabel(item: {
   return item.word_count == null ? "Essay" : `Essay · ${readingMinutes(item.word_count)} min`;
 }
 
+/** What an item costs the daily budget (stage 17): a gist is 15 minutes, an essay its reading time. */
+export function pickMinutes(item: { kind?: string | null; word_count?: number | null }): number {
+  if (item.kind === "paper" || item.word_count == null) return GIST_MINUTES;
+  return readingMinutes(item.word_count);
+}
+
+/** '38 of 60 minutes', or null when there's no list or no budget (paused). */
+export function plannedLine(
+  items: Array<Parameters<typeof pickMinutes>[0]>,
+  budgetMinutes: number | null,
+): string | null {
+  if (budgetMinutes == null || items.length === 0) return null;
+  return `${items.reduce((sum, item) => sum + pickMinutes(item), 0)} of ${budgetMinutes} minutes`;
+}
+
 // An item saved before stage 14 and not yet marked counts as an essay.
 export function matchesKind(item: { kind?: string | null }, kind: Kind | null): boolean {
   if (kind == null) return true;

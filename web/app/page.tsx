@@ -1,5 +1,7 @@
 import { AppFrame } from "@/components/AppFrame";
+import { BudgetSwitch } from "@/components/BudgetSwitch";
 import { TodayList, type FallenOff, type TodayPick } from "@/components/TodayList";
+import { DEFAULT_BUDGET, parseBudget } from "@/lib/budget";
 import { GIST_WAITING, onTodayList } from "@/lib/gist";
 import { isReadyItem } from "@/lib/item-edit";
 import { facetItemsFromPicks, subjectsFromItems } from "@/lib/filters";
@@ -31,6 +33,14 @@ export default async function TodayPage() {
     .order("run_on", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // Stage 17: the switch's setting, and the budget the latest list was built with.
+  const settingPromise = db.from("budget_setting").select("budget").eq("id", 1).maybeSingle();
+  const dayBudgetPromise = db
+    .from("day_budgets")
+    .select("run_on, budget")
+    .order("run_on", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   const readyPromise = db
     .from("items")
     .select("subject, topics")
@@ -52,8 +62,10 @@ export default async function TodayPage() {
     .from("daily_picks")
     .select("item_id, items(read_at, skipped_at)")
     .gte("run_on", weekFrom);
-  const [latest, ready, waiting, papersWaiting, week, corpus] = await Promise.all([
+  const [latest, setting, dayBudget, ready, waiting, papersWaiting, week, corpus] = await Promise.all([
     latestPromise,
+    settingPromise,
+    dayBudgetPromise,
     readyPromise,
     waitingPromise,
     papersWaitingPromise,
@@ -77,10 +89,17 @@ export default async function TodayPage() {
   if (waiting.error || papersWaiting.error) {
     throw new Error((waiting.error || papersWaiting.error)!.message);
   }
-  const runOn = latest.data?.run_on;
+  if (setting.error || dayBudget.error) {
+    throw new Error((setting.error || dayBudget.error)!.message);
+  }
+  const budget = parseBudget(setting.data?.budget) ?? DEFAULT_BUDGET;
+  // The latest day the worker built a list for (paused days included); before the worker
+  // records days, the latest day with picks.
+  const listBudget = parseBudget(dayBudget.data?.budget);
+  const runOn = dayBudget.data?.run_on ?? latest.data?.run_on;
   let picks: TodayPick[] = [];
   let fallen: FallenOff[] = [];
-  if (runOn) {
+  if (runOn && listBudget !== "paused") {
     const [{ data, error }, fallenRes] = await Promise.all([
       db
         .from("daily_picks")
@@ -122,7 +141,6 @@ export default async function TodayPage() {
           item,
           reason: row.reason,
           rank: row.rank,
-          section: row.section ?? null,
           subjectPoints: row.subject_points ?? null,
           recencyPoints: row.recency_points ?? null,
         };
@@ -138,12 +156,14 @@ export default async function TodayPage() {
     <AppFrame current="/" showSidebar facetItems={facetItemsFromPicks(picks)}>
       <h1 className="page-title">Today</h1>
       <p className="page-blurb text-muted">{RANKING_TODAY_BLURB}</p>
+      <BudgetSwitch setting={budget} listBudget={listBudget} />
       <TodayList
         picks={picks}
         fallen={fallen}
         waitingPapers={papersWaiting.count ?? 0}
         waitingPages={waiting.count ?? 0}
         subjects={subjects}
+        listBudget={listBudget}
       />
       <section className="today-section week-panel" aria-label="Is it working?">
         <p className="text-muted">{weekText}</p>

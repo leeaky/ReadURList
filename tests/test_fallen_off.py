@@ -6,6 +6,7 @@ from readurlist.rank.run import persist_ranking
 DAY1 = datetime(2026, 11, 1, 7, 0, tzinfo=timezone.utc)
 DAY2 = DAY1 + timedelta(days=1)
 SHORT = 1000
+TEN_MINUTES = 2300  # three of these fill the default 30-minute budget
 
 
 def _add(url: str, subject: str, saved: datetime, words: int = SHORT) -> int:
@@ -48,19 +49,19 @@ def _sections(day) -> dict[int, str]:
         session.close()
 
 
-def test_each_pick_stores_its_section(tmp_path):
+def test_picks_have_no_section_since_the_budget(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     short = _add("https://example.com/s", "a", DAY1)
     long = _add("https://example.com/l", "b", DAY1, words=5000)
     persist_ranking(now=DAY1)
-    assert _sections(DAY1.date()) == {short: "short", long: "long"}
+    assert _sections(DAY1.date()) == {short: None, long: None}
 
 
 def test_fallen_off_causes_and_points(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
-    read = _add("https://example.com/read", "a", DAY1)
-    skipped = _add("https://example.com/skip", "b", DAY1)
-    outscored = _add("https://example.com/old", "c", DAY1 - timedelta(days=3))
+    read = _add("https://example.com/read", "a", DAY1, TEN_MINUTES)
+    skipped = _add("https://example.com/skip", "b", DAY1, TEN_MINUTES)
+    outscored = _add("https://example.com/old", "c", DAY1 - timedelta(days=3), TEN_MINUTES)
     persist_ranking(now=DAY1)
     assert set(_sections(DAY1.date())) == {read, skipped, outscored}
 
@@ -68,7 +69,7 @@ def test_fallen_off_causes_and_points(tmp_path):
     _set(skipped, skipped_at=DAY2)
     # Three fresh saves on new subjects push the old one out.
     for n in range(3):
-        _add(f"https://example.com/new{n}", f"new{n}", DAY2)
+        _add(f"https://example.com/new{n}", f"new{n}", DAY2, TEN_MINUTES)
     persist_ranking(now=DAY2)
 
     fallen = _fallen(DAY2.date())

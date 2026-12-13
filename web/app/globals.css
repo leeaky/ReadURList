@@ -1086,6 +1086,27 @@ section + section .section-title {
   margin-top: var(--space-4);
 }
 
+.budget {
+  margin-top: var(--space-4);
+}
+
+.budget-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.budget-switch .btn {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+.budget-note {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+}
+
 .today-heading {
   font-size: 1rem;
   margin: 0 0 var(--space-2);
