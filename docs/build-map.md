@@ -458,15 +458,17 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stage 15
 - **Produces:** a place to look up what you took from past reads.
 - **Terms:** Takeaway, Subject / topics / keywords
-- **Status:** not started
+- **Status:** in progress
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — In the stage 16 check, the owner predicted the takeaway shows on both of the paper's topic pages and that searching a topic finds it; the draft had one topic per takeaway and searched only takeaways and titles. Now a takeaway shows on each of its item's topics, and search covers takeaways, titles, subject, topics, keywords, snapshots and gists (owner: "Search should be wider", then "Yes" to including summaries and gists).
 - **Tasks:**
-  - [ ] (a) Topic pages list their takeaways.
+  - [x] (a) Topic pages list their takeaways.
     Detail: the website already has a Topics page. How topic pages look is yours to choose (Reading time §Notes for the build chat); I'll show you a mock-up before building.
-  - [ ] (b) Search across takeaways, titles, subject, topics, keywords, snapshots and gists.
+    Done 2026-12-13: the owner chose a Topics tab (no separate mock-up needed). It lists topics that have takeaways, with counts, most takeaways first; each opens `/topics/<name>` with that topic's takeaways newest first (the takeaway, the item's title as a link, the date). A takeaway shows under each of its item's topics (compared ignoring case). Uses the takeaway's own stored topics; no database change.
+  - [x] (b) Search across takeaways, titles, subject, topics, keywords, snapshots and gists.
     Detail: this widens the "Search your list" box the website already has, rather than adding a second one.
     Detail: not the article text, which is long, would bring up loose matches, and is fetched text kept out of sight (R-0003).
+    Done 2026-12-13: the existing search box now also matches subject, keywords, takeaway and a paper's gist, on All and Today (Unfetched keeps its own matching). The gist is added to what All loads; article text is not.
   - [ ] (c) Code review and UX review, each in a separate session.
   - [ ] (d) Deploy (you): merge.
 - **How we know:** after stage 15's example, with the paper's topics "transformers" and "attention", both topic pages show its takeaway; searching "transformers" finds the paper through its topics, and "machine translation" through its gist.

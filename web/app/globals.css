@@ -1147,3 +1147,35 @@ section + section .section-title {
   font-size: 14px;
   text-decoration: underline;
 }
+
+.topic-index,
+.topic-takes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.topic-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-takes {
+  max-width: 68ch;
+}
+
+.topic-take + .topic-take {
+  margin-top: 20px;
+}
+
+.topic-take-text {
+  margin: 0 0 4px;
+  white-space: pre-line;
+}
+
+.topic-take-meta {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

@@ -50,6 +50,7 @@ function toggleIn(list: string[], value: string): string[] {
 const TABS = [
   ["/", "Today"],
   ["/all", "All"],
+  ["/topics", "Topics"],
   ["/unfetched", "Unfetched"],
 ] as const;
 
