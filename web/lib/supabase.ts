@@ -34,6 +34,7 @@ export type ItemRow = {
   gist_note?: string | null;
   // Stage 15: the last Later and Go deeper, and the takeaway (embedded from takeaways).
   later_at?: string | null;
+  restored_at?: string | null;
   deeper_at?: string | null;
   takeaways?: { takeaway: string } | Array<{ takeaway: string }> | null;
 };

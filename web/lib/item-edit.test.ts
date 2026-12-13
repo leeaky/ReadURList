@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   isReadyItem,
+  keepFields,
   itemEditGuard,
   parseItemEdit,
   parseTopicList,
@@ -132,6 +133,14 @@ describe("skipStateFields", () => {
     assert.deepEqual(skipStateFields(false, now), {
       skipped_at: null,
       restored_at: "2026-11-01T08:00:00.000Z",
+    });
+  });
+});
+
+describe("keepFields", () => {
+  it("Keep stamps the Later date, which restarts the 3-month clock", () => {
+    assert.deepEqual(keepFields(new Date("2026-12-11T09:00:00Z")), {
+      later_at: "2026-12-11T09:00:00.000Z",
     });
   });
 });

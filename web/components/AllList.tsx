@@ -10,7 +10,7 @@ import type { ItemRow } from "@/lib/supabase";
 const STATUS_LINKS: { status: FilterStatus; label: string }[] = [
   { status: null, label: "All" },
   { status: "unread", label: "Unread" },
-  { status: "stale", label: "Stale 14+" },
+  { status: "letgo", label: "Unread 3+ months" },
   { status: "read", label: "Read" },
   { status: "skipped", label: "Skipped" },
 ];
@@ -25,7 +25,7 @@ function statusLabel(status: FilterStatus): string {
   if (status === "unread") return "Unread";
   if (status === "read") return "Read";
   if (status === "skipped") return "Skipped";
-  if (status === "stale") return "Stale 14+";
+  if (status === "letgo") return "Unread 3+ months";
   return "";
 }
 
@@ -79,8 +79,17 @@ export function AllList({
           </Link>
         ))}
       </div>
+      {filters.status === "letgo" ? (
+        <p className="text-muted">
+          Unread for 3 months or more. Skip takes an item out of your queue; Keep gives it 3 more months.
+        </p>
+      ) : null}
       {visible.length === 0 ? (
-        <p className="empty">No articles match your filters.</p>
+        <p className="empty">
+          {filters.status === "letgo"
+            ? "Nothing has gone unread for 3 months."
+            : "No articles match your filters."}
+        </p>
       ) : (
         <div className="article-list article-list--all">
           {visible.map((item) => (
