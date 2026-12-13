@@ -505,7 +505,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stages 15, 17
 - **Produces:** a smaller pile, made of what you still want.
 - **Terms:** Let-go suggestion, Unread queue, Skip
-- **Status:** not started
+- **Status:** done
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — In the stage 18 check, the owner saw that archiving and skipping do the same job ("Archived and skipped seems to serve the same functional purpose"), so there is no archive: suggestions use the existing Skip, and Keep restarts the clock. They're a filter in All rather than a new page ("Sounds right").
 - **Tasks:**
@@ -514,7 +514,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
   - [x] (b) An item you leave alone stays in the filter and in the pile, and is still offered in day lists.
   - [x] (c) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-14. Code review: no bugs. UX review (read from the code, not in a browser): fixed with a one-line explainer under the chips and a plain empty state. Left as is: Skip and Keep show only on an expanded card, and Keep's card label reads "Later <date>" (owner questions in PR).
-  - [ ] (d) Deploy (you): merge.
+  - [x] (d) Deploy (you): merge.
+    Detail: done 2026-12-14: PR 43 merged (`421c536`). No migration and no worker update.
 - **How we know:** today is 2026-12-11. An essay saved on 2026-08-20 and never touched is under "Unread 3+ months"; a paper saved on 2026-07-01 with Later pressed on 2026-11-30 isn't, until 2027-02-28. Skip on the essay moves it to Skipped in All; Keep instead takes it out of the filter until 2027-03-11.
 - **Issues:** none
 
