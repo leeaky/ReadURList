@@ -145,7 +145,7 @@ def test_a_single_line_longer_than_a_message_is_cut():
 def test_a_failed_part_leaves_the_day_unrecorded(tmp_path, monkeypatch):
     _day(monkeypatch, tmp_path, picks=15)
     bot = _Bot(fail_on=2)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(run_module.PartlySent):
         _send(bot)
     assert len(bot.sent) == 1
     assert not _recorded()
