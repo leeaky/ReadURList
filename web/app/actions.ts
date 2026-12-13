@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   itemEditGuard,
+  keepFields,
   parseItemEdit,
   parseTopicList,
   sendToUnfetchedFields,
@@ -210,6 +211,24 @@ export async function laterItem(itemId: number) {
     .eq("id", itemId)
     .eq("ingest_status", "ready")
     .is("read_at", null);
+  if (error) {
+    throw new Error(error.message);
+  }
+  revalidateItem(itemId);
+}
+
+/** Keep on a let-go suggestion (stage 18 (a)): restarts the item's 3-month clock. */
+export async function keepItem(itemId: number) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return;
+  }
+  const { error } = await supabaseAdmin()
+    .from("items")
+    .update(keepFields(new Date()))
+    .eq("id", itemId)
+    .eq("ingest_status", "ready")
+    .is("read_at", null)
+    .is("skipped_at", null);
   if (error) {
     throw new Error(error.message);
   }

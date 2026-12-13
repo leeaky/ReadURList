@@ -103,27 +103,57 @@ describe("itemMatchesFilter", () => {
     assert.equal(itemMatchesFilter(queued, { ...empty, status: "skipped" }), false);
   });
 
-  it("filters stale unread as queue items 14+ days old", () => {
-    const now = new Date("2026-09-04T00:00:00Z");
-    const stale = item({
-      title: "Old",
-      created_at: "2026-08-10T00:00:00Z",
-      read_at: null,
+  it("Unread 3+ months: saved 3 calendar months ago or since the last Later or Keep", () => {
+    const now = new Date("2026-12-11T12:00:00Z");
+    const essay = item({ title: "Essay", created_at: "2026-08-20T00:00:00Z" });
+    const later = item({
+      title: "Paper",
+      created_at: "2026-07-01T00:00:00Z",
+      later_at: "2026-11-30T00:00:00Z",
     });
-    const fresh = item({
-      title: "New",
-      created_at: "2026-09-01T00:00:00Z",
-      read_at: null,
+    const recent = item({ title: "Recent", created_at: "2026-10-01T00:00:00Z" });
+    const skipped = item({
+      title: "Skipped",
+      created_at: "2026-01-01T00:00:00Z",
+      skipped_at: "2026-02-01T00:00:00Z",
     });
-    const skippedOld = item({
-      title: "Skip",
-      created_at: "2026-08-01T00:00:00Z",
-      skipped_at: "2026-08-02T00:00:00Z",
+    const read = item({ title: "Read", created_at: "2026-01-01T00:00:00Z", read_at: "2026-02-01T00:00:00Z" });
+    const state = { ...empty, status: "letgo" as const, now };
+    assert.equal(itemMatchesFilter(essay, state), true);
+    assert.equal(itemMatchesFilter(later, state), false);
+    assert.equal(itemMatchesFilter(recent, state), false);
+    assert.equal(itemMatchesFilter(skipped, state), false);
+    assert.equal(itemMatchesFilter(read, state), false);
+  });
+
+  it("Later or Keep restarts the clock: back in the filter on the 3-month date", () => {
+    const later = item({
+      title: "Paper",
+      created_at: "2026-07-01T00:00:00Z",
+      later_at: "2026-11-30T00:00:00Z",
     });
-    const staleState = { ...empty, status: "stale" as const, now };
-    assert.equal(itemMatchesFilter(stale, staleState), true);
-    assert.equal(itemMatchesFilter(fresh, staleState), false);
-    assert.equal(itemMatchesFilter(skippedOld, staleState), false);
+    const at = (iso: string) => ({ ...empty, status: "letgo" as const, now: new Date(iso) });
+    assert.equal(itemMatchesFilter(later, at("2027-02-27T23:00:00Z")), false);
+    assert.equal(itemMatchesFilter(later, at("2027-02-28T00:00:00Z")), true);
+    const kept = item({
+      title: "Essay",
+      created_at: "2026-08-20T00:00:00Z",
+      later_at: "2026-12-11T09:00:00Z",
+    });
+    assert.equal(itemMatchesFilter(kept, at("2027-03-10T00:00:00Z")), false);
+    assert.equal(itemMatchesFilter(kept, at("2027-03-11T09:00:00Z")), true);
+  });
+
+  it("a Later date older than the save date never pulls the clock back", () => {
+    const odd = item({
+      title: "Odd",
+      created_at: "2026-11-01T00:00:00Z",
+      later_at: "2026-01-01T00:00:00Z",
+    });
+    assert.equal(
+      itemMatchesFilter(odd, { ...empty, status: "letgo", now: new Date("2026-12-11T00:00:00Z") }),
+      false,
+    );
   });
 });
 

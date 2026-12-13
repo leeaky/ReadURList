@@ -10,7 +10,7 @@ import type { ItemRow } from "@/lib/supabase";
 const STATUS_LINKS: { status: FilterStatus; label: string }[] = [
   { status: null, label: "All" },
   { status: "unread", label: "Unread" },
-  { status: "stale", label: "Stale 14+" },
+  { status: "letgo", label: "Unread 3+ months" },
   { status: "read", label: "Read" },
   { status: "skipped", label: "Skipped" },
 ];
@@ -25,7 +25,7 @@ function statusLabel(status: FilterStatus): string {
   if (status === "unread") return "Unread";
   if (status === "read") return "Read";
   if (status === "skipped") return "Skipped";
-  if (status === "stale") return "Stale 14+";
+  if (status === "letgo") return "Unread 3+ months";
   return "";
 }
 

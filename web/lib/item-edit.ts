@@ -108,3 +108,8 @@ export function skipStateFields(
     ? { skipped_at: now.toISOString() }
     : { skipped_at: null, restored_at: now.toISOString() };
 }
+
+/** Keep (stage 18): stamps the Later date, which restarts the 3-month clock. No database change. */
+export function keepFields(now: Date): { later_at: string } {
+  return { later_at: now.toISOString() };
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import {
+  keepItem,
   markItemAsPaper,
   sendItemToUnfetched,
   setReadState,
@@ -14,7 +15,7 @@ import {
 import { AfterRead } from "./AfterRead";
 import { laterLabel } from "@/lib/after-read";
 import { parseTopicList } from "@/lib/item-edit";
-import { uniqueTopics } from "@/lib/filters";
+import { isLetGoSuggestion, uniqueTopics } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
 
 function formatDate(iso: string | null) {
@@ -45,6 +46,8 @@ export function ItemCard({
   const unread = setReadState.bind(null, item.id, false);
   const later = laterLabel(item);
   const skip = setSkipState.bind(null, item.id, true);
+  const keep = keepItem.bind(null, item.id);
+  const letGo = isLetGoSuggestion(item);
   const restore = setSkipState.bind(null, item.id, false);
   const isPaper = item.kind === "paper";
   const markPaper = markItemAsPaper.bind(null, item.id);
@@ -287,6 +290,13 @@ export function ItemCard({
                     <form action={skip}>
                       <button type="submit" className="btn btn-secondary">
                         Skip
+                      </button>
+                    </form>
+                  ) : null}
+                  {letGo ? (
+                    <form action={keep}>
+                      <button type="submit" className="btn btn-secondary">
+                        Keep
                       </button>
                     </form>
                   ) : null}

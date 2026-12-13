@@ -8,8 +8,11 @@ export const dynamic = "force-dynamic";
 
 function statusFromParams(params: { status?: string; filter?: string }): FilterStatus {
   const value = params.status || params.filter;
-  if (value === "unread" || value === "read" || value === "skipped" || value === "stale") {
+  if (value === "unread" || value === "read" || value === "skipped" || value === "letgo") {
     return value;
+  }
+  if (value === "stale") {
+    return "letgo"; // the old "Stale 14+" link
   }
   return null;
 }

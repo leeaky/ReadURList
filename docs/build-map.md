@@ -509,9 +509,9 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — In the stage 18 check, the owner saw that archiving and skipping do the same job ("Archived and skipped seems to serve the same functional purpose"), so there is no archive: suggestions use the existing Skip, and Keep restarts the clock. They're a filter in All rather than a new page ("Sounds right").
 - **Tasks:**
-  - [ ] (a) An "Unread 3+ months" filter in All, replacing "Stale 14+", with Skip and Keep on each item.
-    Detail: unread 3 months after saving, or after the last Later or Keep; owner: "need to be harsh to trim the growing list" (Q15). The date of the last Later or Keep is stored with the item (stage 15 (b)).
-  - [ ] (b) An item you leave alone stays in the filter and in the pile, and is still offered in day lists.
+  - [x] (a) An "Unread 3+ months" filter in All, replacing "Stale 14+", with Skip and Keep on each item.
+    Detail: built 2026-12-14: 3 calendar months from the later of the save date and `later_at`; Keep stamps `later_at` (no database change); the old `?status=stale` link opens the new filter. Owner: "need to be harsh to trim the growing list" (Q15). The date of the last Later or Keep is stored with the item (stage 15 (b)).
+  - [x] (b) An item you leave alone stays in the filter and in the pile, and is still offered in day lists.
   - [ ] (c) Code review and UX review, each in a separate session.
   - [ ] (d) Deploy (you): merge.
 - **How we know:** today is 2026-12-11. An essay saved on 2026-08-20 and never touched is under "Unread 3+ months"; a paper saved on 2026-07-01 with Later pressed on 2026-11-30 isn't, until 2027-02-28. Skip on the essay moves it to Skipped in All; Keep instead takes it out of the filter until 2027-03-11.
