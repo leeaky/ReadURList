@@ -66,6 +66,13 @@ def _send(bot) -> bool:
     return asyncio.run(run_digest_job(bot, settings))
 
 
+def _bodies(parts: list[str]) -> list[str]:
+    """The parts without their "1/2" lines, which must be there and count up."""
+    for n, part in enumerate(parts, 1):
+        assert part.startswith(f"{n}/{len(parts)}\n")
+    return [p.split("\n", 1)[1] for p in parts]
+
+
 def _recorded() -> bool:
     session = get_session()
     try:
@@ -85,7 +92,7 @@ def test_a_long_monday_digest_goes_out_in_parts_split_between_picks(tmp_path, mo
     parts = [m["text"] for m in bot.sent]
     assert len(parts) >= 2
     assert all(len(p) <= LIMIT for p in parts)
-    assert "\n".join(parts) == whole
+    assert "\n".join(_bodies(parts)) == whole
     assert all(m["chat_id"] == 1 and m["disable_web_page_preview"] is True for m in bot.sent)
     for n in range(1, 16):  # title and Why of each pick land in the same part
         part = next(p for p in parts if f"Title {n} " in p)
@@ -121,7 +128,7 @@ def test_an_oversize_fallen_off_list_still_fits_each_message(tmp_path, monkeypat
     assert _send(bot) is True
     parts = [m["text"] for m in bot.sent]
     assert all(len(p) <= LIMIT for p in parts)
-    assert "\n".join(parts) == whole  # cut at line ends, nothing lost
+    assert "\n".join(_bodies(parts)) == whole  # cut at line ends, nothing lost
 
 
 def test_a_single_line_longer_than_a_message_is_cut():
@@ -129,7 +136,7 @@ def test_a_single_line_longer_than_a_message_is_cut():
 
     parts = split_message(["head", "x" * 9000, "tail"], limit=LIMIT)
     assert all(len(p) <= LIMIT for p in parts)
-    assert "".join(parts).replace("\n", "") == "head" + "x" * 9000 + "tail"
+    assert "".join(_bodies(parts)).replace("\n", "") == "head" + "x" * 9000 + "tail"
 
 
 def test_a_failed_part_leaves_the_day_unrecorded(tmp_path, monkeypatch):
@@ -144,6 +151,13 @@ def test_a_failed_part_leaves_the_day_unrecorded(tmp_path, monkeypatch):
 def test_no_message_is_blank():
     from readurlist.rank.digest import split_message
 
-    parts = split_message(["x" * LIMIT + "\n\ntail"], limit=LIMIT)
-    assert parts == ["x" * LIMIT, "\ntail"]
-    assert split_message(["x" * LIMIT, ""], limit=LIMIT) == ["x" * LIMIT]
+    for blocks in (["x" * LIMIT + "\n\ntail"], ["x" * LIMIT, ""]):
+        parts = split_message(blocks, limit=LIMIT)
+        assert all(body.strip() for body in _bodies(parts))
+        assert all(len(p) <= LIMIT for p in parts)
+
+
+def test_a_digest_of_exactly_one_message_is_not_numbered():
+    from readurlist.rank.digest import split_message
+
+    assert split_message(["x" * LIMIT], limit=LIMIT) == ["x" * LIMIT]
