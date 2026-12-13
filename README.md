@@ -146,6 +146,12 @@ After `readurlist` works in a console, use Task Scheduler with **Run only when u
 
 See [`docs/run-worker-hidden.vbs`](docs/run-worker-hidden.vbs).
 
+The hidden window shows nothing, so the worker also writes its log to `data\logs\worker.log` in the repo folder (on every OS; 1 MB, with three older copies `worker.log.1`–`.3`). Keys, the bot token and the database password are blanked. To follow it:
+
+```powershell
+Get-Content .\data\logs\worker.log -Tail 50 -Wait
+```
+
 ### Manual digest / ranking
 
 ```bash
