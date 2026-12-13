@@ -458,7 +458,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stage 15
 - **Produces:** a place to look up what you took from past reads.
 - **Terms:** Takeaway, Subject / topics / keywords
-- **Status:** in progress
+- **Status:** done
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — In the stage 16 check, the owner predicted the takeaway shows on both of the paper's topic pages and that searching a topic finds it; the draft had one topic per takeaway and searched only takeaways and titles. Now a takeaway shows on each of its item's topics, and search covers takeaways, titles, subject, topics, keywords, snapshots and gists (owner: "Search should be wider", then "Yes" to including summaries and gists).
 - **Tasks:**
@@ -471,7 +471,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
     Done 2026-12-13: the existing search box now also matches subject, keywords, takeaway and a paper's gist, on All and Today (Unfetched keeps its own matching). The gist is added to what All loads; article text is not.
   - [x] (c) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-13. Code review: done, no blocking finding. UX review: not done until fixes. Fixed: topics are full-width 44 px rows with 16 px text and counts lined up; the item link is no longer dimmed; takeaway text is 16 px with space under the heading; a long topic name wraps; an empty topic page links back to All topics; the search box is hidden on the Topics pages, where it filtered nothing (owner, 2026-12-13: "Hide it there"). Left as is: search results don't show which takeaway or gist line matched.
-  - [ ] (d) Deploy (you): merge.
+  - [x] (d) Deploy (you): merge.
+    Detail: done 2026-12-14: PR 39 merged (`6351781`). No migration and no worker update.
 - **How we know:** after stage 15's example, with the paper's topics "transformers" and "attention", both topic pages show its takeaway; searching "transformers" finds the paper through its topics, and "machine translation" through its gist.
 - **Issues:** none
 
