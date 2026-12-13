@@ -435,7 +435,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stage 14
 - **Produces:** takeaways saved with their items, which stage 16 shows and stage 19 counts.
 - **Terms:** Takeaway, Go deeper, Track
-- **Status:** in progress
+- **Status:** done
 - **Added after sign-off:** yes
 - **Changed:** 2026-12-11 — After stage 14 went live, the owner opened a gist page and found no buttons for the next step (Mark read and Skip are only on the cards). Done, Go deeper and Later now also go on the gist page, as well as on the cards in Today and All (owner, 2026-12-11: "Yes, gist page too").
 - **Tasks:**
@@ -447,8 +447,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
     Detail: the prompt is fixed text plus the item's title and link, and asks Claude to draft a takeaway at the end. No article text goes into it. Going deeper is recorded for stage 19; the item stays open until you come back, press Done and paste the takeaway in. Whether Claude can be opened with the prompt already filled in is tested during the build; if not, the button copies the prompt and opens Claude. Done 2026-12-11: the button opens `claude.ai/new?q=<prompt>`; the owner confirmed Claude opens with the question filled in (2026-12-13: "claude box does show up", then "Yes, filled in"), so the button does not copy the prompt. The time of the last Go deeper is stored in `deeper_at`.
   - [x] (d) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-11 (reports in the build chat's notes): code review "done", UX review "not done" until two fixes. Fixed: the takeaway box keeps what you typed after an error (and stops at 1,000 characters); errors are lighter and bolder, and a read card dims only its header so the takeaway form stays readable; "Done without a takeaway" is underlined and 14 px; the label says "Your takeaway" (not "optional", since it is always asked); the box starts from an existing takeaway, so Mark unread then Done doesn't silently replace it; the other buttons are hidden while the box is open; focus returns to the card after a save; the Go deeper note says the prompt is copied only if it was; a page title in the prompt is one line and 200 characters at most; Done without a takeaway on an item that is gone says so; Later and Go deeper check the id. Left as is: the note under the first row moves the second row down by a line.
-  - [ ] (e) Deploy (you): back up and migrate live, then merge.
-    Detail: migrate first: the merged website asks for the new table and columns, and All, Today and gist pages fail until live has them.
+  - [x] (e) Deploy (you): back up and migrate live, then merge.
+    Detail: done 2026-12-13: live backed up to `C:\backups` and migrated with `20261213000000_takeaways.sql`, PR 37 merged (`204bd0e`), and the owner tried it on live ("works great"). Migrate first: the merged website asks for the new table and columns, and All, Today and gist pages fail until live has them.
 - **How we know:** marking the arXiv paper Done with the takeaway "attention replaces recurrence; the base of every LLM since" saves it with the paper and its topics, and the paper leaves the unread pile. Go deeper opens Claude with the paper's link in the prompt. Later leaves the paper unread.
 - **Issues:** none
 
