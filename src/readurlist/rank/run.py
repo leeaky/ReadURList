@@ -239,10 +239,6 @@ def _last_week_line(monday: date) -> str:
     return week_line(week_stats(monday - timedelta(days=7), monday - timedelta(days=1)))
 
 
-def _is_paused_monday(day: date, record: DayBudget | None) -> bool:
-    return day.weekday() == 0 and record is not None and record.budget == "paused"
-
-
 def format_digest(run_on: date, site_url: str) -> str:
     """The day's list under its budget and a link to Today, fallen off, what waits on Unfetched."""
     session = get_session()
@@ -255,7 +251,7 @@ def format_digest(run_on: date, site_url: str) -> str:
         )
         record = session.get(DayBudget, run_on)
         if not picks:
-            if _is_paused_monday(run_on, record):  # the week's line goes out even so (stage 19)
+            if run_on.weekday() == 0:  # Monday's line goes out even with no list (stage 19)
                 return _last_week_line(run_on)
             return "No unread articles to rank today."
         budget = record.budget if record else DEFAULT_BUDGET
@@ -325,14 +321,7 @@ async def run_digest_job(
     today = date.today()
     picks = persist_ranking()
     if not picks:
-        paused_monday = False
-        if today.weekday() == 0:
-            session = get_session()
-            try:
-                paused_monday = _is_paused_monday(today, session.get(DayBudget, today))
-            finally:
-                session.close()
-        if not paused_monday:
+        if today.weekday() != 0:  # Monday's line is sent even paused or with an empty pile
             logger.info("No unread picks — not sending a digest")
             return False
     existing = _existing_digest_run(today)

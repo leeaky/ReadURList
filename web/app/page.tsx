@@ -6,7 +6,7 @@ import { GIST_WAITING, onTodayList } from "@/lib/gist";
 import { isReadyItem } from "@/lib/item-edit";
 import { facetItemsFromPicks, subjectsFromItems } from "@/lib/filters";
 import { RANKING_TODAY_BLURB } from "@/lib/ranking-copy";
-import { weekLine, weekStats } from "@/lib/week";
+import { melbourneDay, weekLine, weekStats } from "@/lib/week";
 import {
   supabaseAdmin,
   type DailyPickRow,
@@ -52,15 +52,18 @@ export default async function TodayPage() {
     .eq("ingest_status", "ready")
     .eq("kind", "paper")
     .in("gist_status", GIST_WAITING);
-  // Is it working? Days on budget and takeaways over the last 7 days, today included (stage 19).
-  const weekFrom = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const weekTo = new Date().toISOString().slice(0, 10);
+  // Is it working? Days on budget and takeaways over the last 7 finished days in Melbourne,
+  // today left out until it ends, like Monday's Telegram line (stage 19).
+  const weekFrom = melbourneDay(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+  const weekTo = melbourneDay(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  // Fetch a day early: a Melbourne day starts the evening before in UTC; weekStats trims to the exact days.
+  const fetchFrom = new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const weekBudgetsPromise = db.from("day_budgets").select("run_on, budget").gte("run_on", weekFrom);
   const weekItemsPromise = db
     .from("items")
     .select("read_at, deeper_at")
-    .or(`read_at.gte.${weekFrom},deeper_at.gte.${weekFrom}`);
-  const weekTakeawaysPromise = db.from("takeaways").select("created_at").gte("created_at", weekFrom);
+    .or(`read_at.gte.${fetchFrom},deeper_at.gte.${fetchFrom}`);
+  const weekTakeawaysPromise = db.from("takeaways").select("created_at").gte("created_at", fetchFrom);
   const [latest, setting, dayBudget, ready, waiting, papersWaiting, weekBudgets, weekItems, weekTakeaways] =
     await Promise.all([
       latestPromise,

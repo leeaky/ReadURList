@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { weekLine, weekStats } from "./week.ts";
+import { melbourneDay, weekLine, weekStats } from "./week.ts";
 
 const FROM = "2026-10-26";
 const TO = "2026-11-01";
@@ -29,6 +29,20 @@ describe("7-day numbers", () => {
       to: TO,
     });
     assert.deepEqual(stats, { budgetDays: 5, onBudget: 3, takeaways: 2 });
+  });
+
+  it("counts a day in Melbourne, not UTC", () => {
+    // 00:30 on the 28th in Melbourne (AEDT) is 13:30 UTC on the 27th
+    assert.equal(melbourneDay("2026-10-27T13:30:00Z"), "2026-10-28");
+    assert.equal(melbourneDay("2026-06-27T13:30:00Z"), "2026-06-27"); // AEST in winter: 23:30 same day
+    const stats = weekStats({
+      budgetDays: [{ run_on: "2026-10-28", budget: "30" }],
+      items: [{ read_at: "2026-10-27T13:30:00Z", deeper_at: null }],
+      takeawayDates: ["2026-10-27T13:30:00Z"],
+      from: FROM,
+      to: TO,
+    });
+    assert.deepEqual(stats, { budgetDays: 1, onBudget: 1, takeaways: 1 });
   });
 
   it("ignores days and takeaways outside the window", () => {

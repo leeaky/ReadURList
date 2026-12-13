@@ -2,7 +2,7 @@
 // src/readurlist/rank/week.py, over the last 7 days. A day on budget is a day that
 // isn't paused with at least one item marked Done or Go deeper; the week is working
 // when at least half its budget days were on budget; takeaways are a plain count.
-// Paused days count neither way (Q16). Days are UTC dates here.
+// Paused days count neither way (Q16). A day is a Melbourne calendar day (owner, 2026-12-14).
 
 export type WeekStats = { budgetDays: number; onBudget: number; takeaways: number };
 
@@ -14,7 +14,12 @@ type WeekInput = {
   to: string; // YYYY-MM-DD, inclusive
 };
 
-const dayOf = (stamp: string) => new Date(stamp).toISOString().slice(0, 10);
+const MELBOURNE = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" });
+
+/** The Melbourne calendar day (YYYY-MM-DD) of a moment; "en-CA" formats as year-month-day. */
+export const melbourneDay = (moment: string | Date) => MELBOURNE.format(new Date(moment));
+
+const dayOf = melbourneDay;
 
 export function weekStats({ budgetDays, items, takeawayDates, from, to }: WeekInput): WeekStats {
   const inWeek = (d: string) => d >= from && d <= to;

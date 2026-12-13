@@ -3,15 +3,18 @@
 A day on budget is a day that wasn't paused with at least one item marked Done or Go
 deeper. The week is working when at least half its budget days were on budget. Takeaways
 are a plain count with no pass mark. Paused days count neither way (owner, 2026-12-10, Q16).
-A day is the local calendar day. Go deeper keeps only each item's latest time, so an earlier
+A day is the calendar day in Melbourne (owner, 2026-12-14). Go deeper keeps only each item's latest time, so an earlier
 Go deeper on an item that was taken deeper again later isn't counted on its first day.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 from readurlist.db import DayBudget, Item, Takeaway, get_session
+
+MELBOURNE = ZoneInfo("Australia/Melbourne")
 
 
 @dataclass(frozen=True)
@@ -25,7 +28,7 @@ def _local_day(value: datetime) -> date:
     # SQLite hands datetimes back without a zone; they were stored as UTC.
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone().date()
+    return value.astimezone(MELBOURNE).date()
 
 
 def week_stats(start: date, end: date) -> WeekStats:

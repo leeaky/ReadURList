@@ -8,7 +8,7 @@ from readurlist.db import (
     BudgetSetting, DailyPick, DayBudget, Item, Takeaway, get_session, init_db,
 )
 from readurlist.rank.run import format_digest, run_digest_job
-from readurlist.rank.week import WeekStats, week_line, week_stats
+from readurlist.rank.week import MELBOURNE, WeekStats, week_line, week_stats
 
 MON = date(2026, 11, 2)  # a Monday
 START = MON - timedelta(days=7)
@@ -17,7 +17,7 @@ SITE = "https://readurlist.example"
 
 
 def _at(day: date) -> datetime:
-    return datetime(day.year, day.month, day.day, 12, 0).astimezone()  # midday, local
+    return datetime(day.year, day.month, day.day, 12, 0, tzinfo=MELBOURNE).astimezone(timezone.utc)
 
 
 def _day(n: int) -> date:
@@ -72,6 +72,17 @@ def test_three_of_five_budget_days_with_two_paused_and_two_takeaways(tmp_path):
     stats = week_stats(START, END)
     assert stats == WeekStats(budget_days=5, on_budget=3, takeaways=2)
     assert week_line(stats) == "Last week: 3 of 5 days on budget · 2 takeaways. Working."
+
+
+def test_a_day_is_a_melbourne_day(tmp_path):
+    _db(tmp_path)
+    _budget(_day(0))
+    _budget(_day(1))
+    late = datetime(_day(0).year, _day(0).month, _day(0).day, 23, 30, tzinfo=MELBOURNE).astimezone(timezone.utc)  # 12:30 UTC on the 0th
+    early = datetime(_day(1).year, _day(1).month, _day(1).day, 0, 30, tzinfo=MELBOURNE).astimezone(timezone.utc)  # 13:30 UTC on the 0th
+    _item(1, read=late)
+    _item(2, deeper=early)
+    assert week_stats(START, END) == WeekStats(budget_days=2, on_budget=2, takeaways=0)
 
 
 def test_two_of_five_is_not_working():
@@ -166,6 +177,20 @@ def test_paused_monday_still_sends_the_line_alone(tmp_path, monkeypatch):
     # once only
     assert asyncio.run(run_digest_job(bot, _settings())) is False  # type: ignore[arg-type]
     assert len(bot.sent) == 1
+
+
+def test_monday_with_an_empty_pile_still_sends_the_line(tmp_path, monkeypatch):
+    _db(tmp_path)
+    _set_today(monkeypatch, MON)
+    _budget(_day(0))
+    _item(1, read=_at(_day(0)))
+    session = get_session()
+    session.query(Item).update({Item.skipped_at: _at(START)})  # nothing left to rank
+    session.commit()
+    session.close()
+    bot = _Bot()
+    assert asyncio.run(run_digest_job(bot, _settings())) is True  # type: ignore[arg-type]
+    assert [m["text"] for m in bot.sent] == ["Last week: 1 of 1 day on budget · 0 takeaways. Working."]
 
 
 def test_paused_tuesday_sends_nothing(tmp_path, monkeypatch):
