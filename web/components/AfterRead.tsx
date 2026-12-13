@@ -71,14 +71,7 @@ export function AfterRead({
   }
 
   function goDeeper() {
-    const opening = "Claude is opening in a new tab.";
-    const copied = navigator.clipboard?.writeText(prompt) ?? Promise.reject(new Error("no clipboard"));
-    copied.then(
-      () =>
-        setNote(`${opening} If the question isn't filled in, paste it: the prompt is copied. Come back and press Done to keep the takeaway.`),
-      () =>
-        setNote(`${opening} The prompt couldn't be copied; if the question isn't filled in, ask about this item's title and link. Come back and press Done to keep the takeaway.`),
-    );
+    setNote("Claude is opening in a new tab. Come back and press Done to keep the takeaway.");
     startTransition(() => recordGoDeeper(item.id));
   }
 
