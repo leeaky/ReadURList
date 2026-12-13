@@ -37,6 +37,7 @@ import {
   paperUploadFields,
   paperUploadGuard,
 } from "@/lib/gist";
+import { parseTakeaway, takeawayRow } from "@/lib/after-read";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
 
 function revalidateCorpus() {
@@ -98,6 +99,121 @@ export async function setSkipState(itemId: number, skipped: boolean) {
     throw new Error(error.message);
   }
   revalidateCorpus();
+}
+
+export type AfterReadState = { ok: true; done: boolean } | { ok: false; error: string };
+
+function revalidateItem(itemId: number) {
+  revalidateCorpus();
+  revalidatePath(`/gist/${itemId}`);
+}
+
+/** Save or edit an item's takeaway, in the plain shape (stage 15 (b)). */
+async function upsertTakeaway(itemId: number, raw: string, empty?: string): Promise<string | null> {
+  const parsed = parseTakeaway(raw, empty);
+  if (!parsed.ok) {
+    return parsed.error;
+  }
+  const db = supabaseAdmin();
+  const { data: row, error: readError } = await db
+    .from("items")
+    .select("id, topics, kind")
+    .eq("id", itemId)
+    .eq("ingest_status", "ready")
+    .maybeSingle();
+  if (readError) {
+    return "Could not save the takeaway.";
+  }
+  if (!row) {
+    return "This item isn't in your library.";
+  }
+  const { error } = await db
+    .from("takeaways")
+    .upsert(takeawayRow(row, parsed.takeaway, new Date()), { onConflict: "item_id" });
+  return error ? "Could not save the takeaway." : null;
+}
+
+/** Done (stage 15 (a)): with a takeaway, or "Done without a takeaway". A Done item counts as read. */
+export async function finishItem(
+  itemId: number,
+  withTakeaway: boolean,
+  _previousState: AfterReadState,
+  formData: FormData,
+): Promise<AfterReadState> {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return { ok: false, error: "Invalid article." };
+  }
+  if (withTakeaway) {
+    const failed = await upsertTakeaway(itemId, String(formData.get("takeaway") || ""));
+    if (failed) {
+      return { ok: false, error: failed };
+    }
+  }
+  const { data, error } = await supabaseAdmin()
+    .from("items")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", itemId)
+    .eq("ingest_status", "ready")
+    .is("read_at", null)
+    .select("id");
+  if (error) {
+    return { ok: false, error: "Could not mark this done." };
+  }
+  if (!data?.length && !withTakeaway) {
+    return { ok: false, error: "This item isn't in your library, or is already done." };
+  }
+  revalidateItem(itemId);
+  return { ok: true, done: true };
+}
+
+/** Edit a takeaway later, on the item's card or its gist page (stage 15 (b)). */
+export async function editTakeaway(
+  itemId: number,
+  _previousState: AfterReadState,
+  formData: FormData,
+): Promise<AfterReadState> {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return { ok: false, error: "Invalid article." };
+  }
+  const failed = await upsertTakeaway(itemId, String(formData.get("takeaway") || ""), "Write a takeaway.");
+  if (failed) {
+    return { ok: false, error: failed };
+  }
+  revalidateItem(itemId);
+  return { ok: true, done: true };
+}
+
+/** Later (stage 15 (a)): the item stays in the pile; the date restarts stage 18's clock. */
+export async function laterItem(itemId: number) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return;
+  }
+  const { error } = await supabaseAdmin()
+    .from("items")
+    .update({ later_at: new Date().toISOString() })
+    .eq("id", itemId)
+    .eq("ingest_status", "ready")
+    .is("read_at", null);
+  if (error) {
+    throw new Error(error.message);
+  }
+  revalidateItem(itemId);
+}
+
+/** Go deeper is recorded for stage 19 (stage 15 (c)); the item stays open until Done. */
+export async function recordGoDeeper(itemId: number) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return;
+  }
+  const { error } = await supabaseAdmin()
+    .from("items")
+    .update({ deeper_at: new Date().toISOString() })
+    .eq("id", itemId)
+    .eq("ingest_status", "ready");
+  if (error) {
+    throw new Error(error.message);
+  }
+  revalidateItem(itemId);
 }
 
 /** "This is a paper" (stage 14 (a)): it waits on Unfetched until its gist is written. */

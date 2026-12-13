@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AfterRead } from "@/components/AfterRead";
 import { AppFrame } from "@/components/AppFrame";
+import { laterLabel } from "@/lib/after-read";
 import { kindLabel } from "@/lib/effort";
 import { gistSections, paperReason } from "@/lib/gist";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -16,7 +18,9 @@ export default async function GistPage({ params }: { params: Promise<{ id: strin
   }
   const { data: item, error } = await supabaseAdmin()
     .from("items")
-    .select("id, url, title, kind, pdf_url, gist, gist_status, gist_note")
+    .select(
+      "id, url, title, kind, pdf_url, gist, gist_status, gist_note, ingest_status, read_at, skipped_at, later_at, takeaways(takeaway)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -26,12 +30,13 @@ export default async function GistPage({ params }: { params: Promise<{ id: strin
     notFound();
   }
   const sections = item.gist_status === "done" ? gistSections(item.gist) : [];
+  const later = laterLabel(item);
 
   return (
     <AppFrame current="/gist" showSidebar={false} facetItems={[]}>
       <h1 className="page-title">{item.title || item.url}</h1>
       <p className="page-blurb text-muted">
-        {kindLabel(item)} ·{" "}
+        {kindLabel(item)} ·{later ? ` ${later} ·` : ""}{" "}
         <a href={item.url} target="_blank" rel="noopener noreferrer">
           Open the paper
         </a>
@@ -53,6 +58,12 @@ export default async function GistPage({ params }: { params: Promise<{ id: strin
           ))}
         </div>
       )}
+      {item.ingest_status === "ready" ? (
+        <section className="today-section" aria-label="After the gist">
+          <h2 className="today-heading">{item.read_at ? "Done" : "What next?"}</h2>
+          <AfterRead item={item} />
+        </section>
+      ) : null}
     </AppFrame>
   );
 }

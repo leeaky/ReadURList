@@ -11,6 +11,8 @@ import {
   type SendToUnfetchedState,
   type UpdateItemMetadataState,
 } from "@/app/actions";
+import { AfterRead } from "./AfterRead";
+import { laterLabel } from "@/lib/after-read";
 import { parseTopicList } from "@/lib/item-edit";
 import { uniqueTopics } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
@@ -40,7 +42,8 @@ export function ItemCard({
   const read = Boolean(item.read_at);
   const skipped = Boolean(item.skipped_at);
   const inQueue = !read && !skipped;
-  const toggle = setReadState.bind(null, item.id, !read);
+  const unread = setReadState.bind(null, item.id, false);
+  const later = laterLabel(item);
   const skip = setSkipState.bind(null, item.id, true);
   const restore = setSkipState.bind(null, item.id, false);
   const isPaper = item.kind === "paper";
@@ -49,6 +52,7 @@ export function ItemCard({
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmingSend, setConfirmingSend] = useState(false);
+  const [afterOpen, setAfterOpen] = useState(false);
   const [draftSubject, setDraftSubject] = useState(item.subject);
   const [draftTopics, setDraftTopics] = useState(topics);
   const [tagInput, setTagInput] = useState("");
@@ -107,6 +111,7 @@ export function ItemCard({
             {read ? <span className="read-label text-muted">Read</span> : null}
             {skipped && !read ? <span className="read-label text-muted">Skipped</span> : null}
             {readTime ? <span className="read-label text-muted">{readTime}</span> : null}
+            {later ? <span className="read-label text-muted">{later}</span> : null}
           </div>
           <div className="article-title">
             {item.title || item.url}
@@ -268,13 +273,16 @@ export function ItemCard({
                 {item.url}
               </a>
               <div className="article-date text-muted">{formatDate(item.created_at)}</div>
-              {confirmingSend ? null : (
+              {confirmingSend ? null : <AfterRead item={item} onOpenChange={setAfterOpen} />}
+              {confirmingSend || afterOpen ? null : (
                 <div className="article-actions">
-                  <form action={toggle}>
-                    <button type="submit" className="btn btn-primary">
-                      {read ? "Mark unread" : "Mark read"}
-                    </button>
-                  </form>
+                  {read ? (
+                    <form action={unread}>
+                      <button type="submit" className="btn btn-secondary">
+                        Mark unread
+                      </button>
+                    </form>
+                  ) : null}
                   {inQueue ? (
                     <form action={skip}>
                       <button type="submit" className="btn btn-secondary">
