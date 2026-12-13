@@ -79,8 +79,17 @@ export function AllList({
           </Link>
         ))}
       </div>
+      {filters.status === "letgo" ? (
+        <p className="text-muted">
+          Unread for 3 months or more. Skip takes an item out of your queue; Keep gives it 3 more months.
+        </p>
+      ) : null}
       {visible.length === 0 ? (
-        <p className="empty">No articles match your filters.</p>
+        <p className="empty">
+          {filters.status === "letgo"
+            ? "Nothing has gone unread for 3 months."
+            : "No articles match your filters."}
+        </p>
       ) : (
         <div className="article-list article-list--all">
           {visible.map((item) => (
