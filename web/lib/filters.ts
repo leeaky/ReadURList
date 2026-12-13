@@ -3,6 +3,9 @@ export type FilterableItem = {
   snapshot: string;
   subject: string;
   topics: string[] | null;
+  keywords?: string[] | null;
+  takeaways?: { takeaway: string } | Array<{ takeaway: string }> | null;
+  gist?: unknown;
   url?: string;
   read_at?: string | null;
   skipped_at?: string | null;
@@ -45,13 +48,25 @@ export function isStaleUnread(
   return ageMs >= days * 24 * 60 * 60 * 1000;
 }
 
+// Plain-text search of the stored words (not the fetched article text, R-0003). Local, not
+// imported from after-read/gist: tests run these files with a ".ts" import path that tsc refuses.
+function searchWords(item: FilterableItem): string[] {
+  const row = Array.isArray(item.takeaways) ? item.takeaways[0] : item.takeaways;
+  const gist = item.gist && typeof item.gist === "object" ? (item.gist as Record<string, unknown>) : {};
+  const parts = ["problem", "idea", "builds_on", "why_it_matters"].map((key) => gist[key]);
+  return [row?.takeaway ?? "", ...parts.filter((text): text is string => typeof text === "string")];
+}
+
 export function itemMatchesFilter(item: FilterableItem, state: FilterState): boolean {
   const q = state.search.trim().toLowerCase();
   if (q) {
     const hay = [
       item.title,
       item.snapshot,
+      item.subject,
       ...(item.topics ?? []),
+      ...(item.keywords ?? []),
+      ...searchWords(item),
       ...(state.matchUrl ? [item.url ?? ""] : []),
     ]
       .join("\n")

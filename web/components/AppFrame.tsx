@@ -50,6 +50,7 @@ function toggleIn(list: string[], value: string): string[] {
 const TABS = [
   ["/", "Today"],
   ["/all", "All"],
+  ["/topics", "Topics"],
   ["/unfetched", "Unfetched"],
 ] as const;
 
@@ -58,12 +59,14 @@ export function AppFrame({
   showSidebar,
   facetItems,
   initialStatus = null,
+  showSearch = true,
   children,
 }: {
   current: string;
   showSidebar: boolean;
   facetItems: FacetItem[];
   initialStatus?: FilterStatus;
+  showSearch?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -144,6 +147,7 @@ export function AppFrame({
         <div className="site-header-row">
           <BrandLockup tagline="Capture in Telegram. Reorganize here." />
           <div className="header-tools">
+            {showSearch ? (
             <div className="search-wrap">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
@@ -158,6 +162,7 @@ export function AppFrame({
                 aria-label="Search your list"
               />
             </div>
+            ) : null}
             <ThemeToggle />
           </div>
         </div>

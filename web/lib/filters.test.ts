@@ -268,3 +268,41 @@ describe("tagsInSelectedSubjects", () => {
     );
   });
 });
+
+describe("search covers takeaways, subject, keywords and gists (stage 16)", () => {
+  const paper = item({
+    title: "Attention Is All You Need",
+    subject: "Machine Learning",
+    topics: ["transformers", "attention"],
+    keywords: ["self-attention", "encoder"],
+    takeaways: { takeaway: "recurrence is replaced; the base of every LLM since" },
+    gist: {
+      problem: "Sequence models are slow to train.",
+      idea: "Use attention for machine translation.",
+      builds_on: "Recurrent networks.",
+      why_it_matters: "It scaled.",
+    },
+  });
+  const find = (search: string) => itemMatchesFilter(paper, { ...empty, search });
+
+  it("finds an item by its topics", () => {
+    assert.equal(find("transformers"), true);
+    assert.equal(find("attention"), true);
+  });
+  it("finds it by takeaway, as one row or a list", () => {
+    assert.equal(find("every LLM"), true);
+    assert.equal(
+      itemMatchesFilter(item({ title: "x", takeaways: [{ takeaway: "lists work too" }] }), { ...empty, search: "lists work" }),
+      true,
+    );
+  });
+  it("finds it by subject, keyword and gist", () => {
+    assert.equal(find("machine learning"), true);
+    assert.equal(find("encoder"), true);
+    assert.equal(find("machine translation"), true);
+  });
+  it("does not search fetched article text", () => {
+    const withText = { ...paper, extracted_text: "zebra crossing secret" } as FilterableItem;
+    assert.equal(itemMatchesFilter(withText, { ...empty, search: "zebra" }), false);
+  });
+});

@@ -4,6 +4,7 @@ import {
   CORPUS_PAGE_SIZE,
   corpusPageRange,
   hasMoreCorpusPages,
+  READY_CORPUS_SELECT,
 } from "./corpus.ts";
 
 describe("corpusPageRange", () => {
@@ -19,5 +20,12 @@ describe("hasMoreCorpusPages", () => {
     assert.equal(hasMoreCorpusPages(1000), true);
     assert.equal(hasMoreCorpusPages(999), false);
     assert.equal(hasMoreCorpusPages(0), false);
+  });
+});
+
+describe("the corpus carries what search needs (stage 16)", () => {
+  it("loads the gist, but never the article text", () => {
+    assert.match(READY_CORPUS_SELECT, /\bgist\b/);
+    assert.doesNotMatch(READY_CORPUS_SELECT, /extracted_text/);
   });
 });
