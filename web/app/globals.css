@@ -524,7 +524,8 @@ textarea.input {
   overflow: hidden;
 }
 
-.article-card.is-read {
+/* Dim the header only, so a takeaway form and its errors stay readable. */
+.article-card.is-read .article-header {
   opacity: 0.6;
 }
 
@@ -882,7 +883,8 @@ section + section .section-title {
 }
 
 .error {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--color-accent) 60%, var(--color-text));
+  font-weight: 600;
   margin: 0;
 }
 
@@ -1142,5 +1144,6 @@ section + section .section-title {
 }
 
 .btn-small {
-  font-size: 12px;
+  font-size: 14px;
+  text-decoration: underline;
 }

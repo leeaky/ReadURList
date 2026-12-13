@@ -149,14 +149,18 @@ export async function finishItem(
       return { ok: false, error: failed };
     }
   }
-  const { error } = await supabaseAdmin()
+  const { data, error } = await supabaseAdmin()
     .from("items")
     .update({ read_at: new Date().toISOString() })
     .eq("id", itemId)
     .eq("ingest_status", "ready")
-    .is("read_at", null);
+    .is("read_at", null)
+    .select("id");
   if (error) {
     return { ok: false, error: "Could not mark this done." };
+  }
+  if (!data?.length && !withTakeaway) {
+    return { ok: false, error: "This item isn't in your library, or is already done." };
   }
   revalidateItem(itemId);
   return { ok: true, done: true };
@@ -181,6 +185,9 @@ export async function editTakeaway(
 
 /** Later (stage 15 (a)): the item stays in the pile; the date restarts stage 18's clock. */
 export async function laterItem(itemId: number) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return;
+  }
   const { error } = await supabaseAdmin()
     .from("items")
     .update({ later_at: new Date().toISOString() })
@@ -195,6 +202,9 @@ export async function laterItem(itemId: number) {
 
 /** Go deeper is recorded for stage 19 (stage 15 (c)); the item stays open until Done. */
 export async function recordGoDeeper(itemId: number) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return;
+  }
   const { error } = await supabaseAdmin()
     .from("items")
     .update({ deeper_at: new Date().toISOString() })

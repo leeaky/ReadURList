@@ -52,6 +52,7 @@ export function ItemCard({
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmingSend, setConfirmingSend] = useState(false);
+  const [afterOpen, setAfterOpen] = useState(false);
   const [draftSubject, setDraftSubject] = useState(item.subject);
   const [draftTopics, setDraftTopics] = useState(topics);
   const [tagInput, setTagInput] = useState("");
@@ -272,8 +273,8 @@ export function ItemCard({
                 {item.url}
               </a>
               <div className="article-date text-muted">{formatDate(item.created_at)}</div>
-              {confirmingSend ? null : <AfterRead item={item} />}
-              {confirmingSend ? null : (
+              {confirmingSend ? null : <AfterRead item={item} onOpenChange={setAfterOpen} />}
+              {confirmingSend || afterOpen ? null : (
                 <div className="article-actions">
                   {read ? (
                     <form action={unread}>

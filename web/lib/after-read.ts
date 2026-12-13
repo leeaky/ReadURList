@@ -41,7 +41,9 @@ export function takeawayOf(item: { takeaways?: Embedded }): string | null {
 
 export function deeperPrompt(item: { title: string; url: string; kind?: string | null }): string {
   const what = item.kind === "paper" ? "paper" : "piece";
-  const title = item.title.trim();
+  // The title is page text: one line, and short enough for the link to open.
+  const clean = item.title.replace(/\s+/g, " ").trim();
+  const title = clean.length > 200 ? `${clean.slice(0, 200)}…` : clean;
   const named = title ? `"${title}" (${item.url})` : item.url;
   return [
     `I'd like to go deeper into this ${what}: ${named}`,
