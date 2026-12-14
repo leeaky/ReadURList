@@ -39,6 +39,7 @@ import {
 } from "@/lib/gist";
 import { parseTakeaway, takeawayRow } from "@/lib/after-read";
 import { parseBudget } from "@/lib/budget";
+import { requireAuth } from "@/lib/require-auth";
 import { checkPdfText } from "@/lib/pdf-upload";
 import { KINDS, type Kind } from "@/lib/effort";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
@@ -80,6 +81,7 @@ async function persistOrganizeRows(
 }
 
 export async function setReadState(itemId: number, read: boolean) {
+  await requireAuth();
   const db = supabaseAdmin();
   const { error } = await db
     .from("items")
@@ -92,6 +94,7 @@ export async function setReadState(itemId: number, read: boolean) {
 }
 
 export async function setSkipState(itemId: number, skipped: boolean) {
+  await requireAuth();
   const db = supabaseAdmin();
   const { error } = await db
     .from("items")
@@ -143,6 +146,7 @@ export async function finishItem(
   _previousState: AfterReadState,
   formData: FormData,
 ): Promise<AfterReadState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -175,6 +179,7 @@ export async function editTakeaway(
   _previousState: AfterReadState,
   formData: FormData,
 ): Promise<AfterReadState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -188,6 +193,7 @@ export async function editTakeaway(
 
 /** The daily budget switch on Today (stage 17 (a)): stays until changed; the next daily list follows it. */
 export async function setBudget(value: string) {
+  await requireAuth();
   const budget = parseBudget(value);
   if (!budget) {
     return;
@@ -203,6 +209,7 @@ export async function setBudget(value: string) {
 
 /** Later (stage 15 (a)): the item stays in the pile; the date restarts stage 18's clock. */
 export async function laterItem(itemId: number) {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return;
   }
@@ -220,6 +227,7 @@ export async function laterItem(itemId: number) {
 
 /** Keep on a let-go suggestion (stage 18 (a)): restarts the item's 3-month clock. */
 export async function keepItem(itemId: number) {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return;
   }
@@ -238,6 +246,7 @@ export async function keepItem(itemId: number) {
 
 /** Go deeper is recorded for stage 19 (stage 15 (c)); the item stays open until Done. */
 export async function recordGoDeeper(itemId: number) {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return;
   }
@@ -254,6 +263,7 @@ export async function recordGoDeeper(itemId: number) {
 
 /** Essay · Paper · Explore on a card (stage 20 (c)). Returns true for a paper now waiting on Unfetched. */
 export async function setItemKind(itemId: number, kind: Kind): Promise<boolean | void> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0 || !KINDS.includes(kind)) {
     return;
   }
@@ -289,6 +299,7 @@ export async function updateItemMetadata(
   _previousState: UpdateItemMetadataState,
   formData: FormData,
 ): Promise<UpdateItemMetadataState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -345,6 +356,7 @@ export async function sendItemToUnfetched(
   _previousState: SendToUnfetchedState,
   _formData: FormData,
 ): Promise<SendToUnfetchedState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -389,6 +401,7 @@ export async function uploadPaperPdf(
   _previousState: PaperState,
   formData: FormData,
 ): Promise<PaperState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -433,6 +446,7 @@ export async function nextForPaper(
   _previousState: PaperState,
   _formData: FormData,
 ): Promise<PaperState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -470,6 +484,7 @@ export async function releaseAllHeldPapers(
   _previousState: ReleaseAllState,
   _formData: FormData,
 ): Promise<ReleaseAllState> {
+  await requireAuth();
   if (itemIds.length === 0 || !itemIds.every((id) => Number.isInteger(id) && id > 0)) {
     return { ok: false, error: "No held papers to release." };
   }
@@ -496,6 +511,7 @@ export async function submitArticleBody(
   _previousState: SubmitArticleBodyState,
   formData: FormData,
 ): Promise<SubmitArticleBodyState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -550,6 +566,7 @@ export async function deleteUnfetchedItem(
   _previousState: DeleteUnfetchedState,
   _formData: FormData,
 ): Promise<DeleteUnfetchedState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -591,6 +608,7 @@ export async function releaseHeldItem(
   _previousState: ReleaseHeldState,
   _formData: FormData,
 ): Promise<ReleaseHeldState> {
+  await requireAuth();
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
@@ -645,6 +663,7 @@ export async function remapVocabulary(
   _previousState: OrganizeState,
   formData: FormData,
 ): Promise<OrganizeState> {
+  await requireAuth();
   const kind = String(formData.get("kind") || "");
   const from = String(formData.get("from") || "");
   if (kind !== "subject" && kind !== "topic") {
@@ -681,6 +700,7 @@ export async function bulkOrganize(
   _previousState: OrganizeState,
   formData: FormData,
 ): Promise<OrganizeState> {
+  await requireAuth();
   const op = String(formData.get("op") || "");
   const ids = parseItemIds(formData.get("ids"));
   if (!ids.ok) {
