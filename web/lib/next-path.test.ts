@@ -23,6 +23,7 @@ test("sends anything that could leave the site to /", () => {
     "/.//other-site.com",
     "/all/..//other-site.com",
     "/%2e//other-site.com",
+    "/.//other-site.com;/../../login",
   ]) {
     assert.equal(safeNextPath(next), "/", JSON.stringify(next));
   }
