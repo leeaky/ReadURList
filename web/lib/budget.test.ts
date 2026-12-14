@@ -4,6 +4,7 @@ import {
   BUDGET_LABELS,
   BUDGETS,
   BUDGET_MINUTES,
+  budgetHint,
   budgetNote,
   parseBudget,
 } from "./budget.ts";
@@ -48,6 +49,14 @@ describe("Daily budget", () => {
     assert.equal(plannedLine(items.slice(0, 1), BUDGET_MINUTES["30"]), "15 of 30 minutes");
     assert.equal(plannedLine([], BUDGET_MINUTES["60"]), null);
     assert.equal(plannedLine(items, BUDGET_MINUTES.paused), null);
+  });
+
+  it("always says that each item counts as at least 15 minutes", () => {
+    assert.equal(budgetHint("60", "60"), "Stays until you change it. Each item counts as at least 15 minutes.");
+    assert.equal(
+      budgetHint("60", "30"),
+      "Applies from tomorrow's list; today's was built for 30 minutes. Each item counts as at least 15 minutes.",
+    );
   });
 
   it("says when a change applies from tomorrow's list", () => {
