@@ -39,6 +39,7 @@ import {
 } from "@/lib/gist";
 import { parseTakeaway, takeawayRow } from "@/lib/after-read";
 import { parseBudget } from "@/lib/budget";
+import { checkPdfText } from "@/lib/pdf-upload";
 import { KINDS, type Kind } from "@/lib/effort";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
 
@@ -380,26 +381,6 @@ export async function sendItemToUnfetched(
   redirect("/unfetched");
 }
 
-const MAX_PDF_BYTES = 3.5 * 1024 * 1024;
-
-async function readPdf(
-  pdf: File,
-): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  if (pdf.type !== "application/pdf") {
-    return { ok: false, error: "Upload a PDF file." };
-  }
-  if (pdf.size > MAX_PDF_BYTES) {
-    return { ok: false, error: "PDF must be under 3.5 MB." };
-  }
-  try {
-    const { extractPdfText } = await import("@/lib/pdf");
-    return { ok: true, text: (await extractPdfText(pdf)).trim() };
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown error";
-    return { ok: false, error: `Could not extract PDF text: ${detail}` };
-  }
-}
-
 export type PaperState = { ok: true; done: boolean } | { ok: false; error: string };
 
 /** A paper's PDF uploaded on Unfetched (stage 14 (e)): the worker writes its gist at the next daily run. */
@@ -411,16 +392,13 @@ export async function uploadPaperPdf(
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return { ok: false, error: "Invalid article." };
   }
-  const pdf = formData.get("pdf");
-  if (!(pdf instanceof File) || pdf.size === 0) {
+  const sent = formData.get("pdf_text");
+  if (typeof sent !== "string") {
     return { ok: false, error: "Choose the paper's PDF." };
   }
-  const read = await readPdf(pdf);
+  const read = checkPdfText(sent);
   if (!read.ok) {
     return read;
-  }
-  if (!read.text) {
-    return { ok: false, error: "The PDF has no text to read." };
   }
   const db = supabaseAdmin();
   const { data: row, error: readError } = await db
@@ -524,9 +502,9 @@ export async function submitArticleBody(
 
   const db = supabaseAdmin();
   let body = String(formData.get("body") || "").trim();
-  const pdf = formData.get("pdf");
-  if (!body && pdf instanceof File && pdf.size > 0) {
-    const read = await readPdf(pdf);
+  const sent = formData.get("pdf_text");
+  if (!body && typeof sent === "string") {
+    const read = checkPdfText(sent);
     if (!read.ok) {
       return read;
     }

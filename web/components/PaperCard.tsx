@@ -9,6 +9,7 @@ import {
   type ReleaseAllState,
 } from "@/app/actions";
 import { paperReason, releaseAllWords } from "@/lib/gist";
+import { sendWithPdfText } from "@/lib/pdf-upload";
 import type { ItemRow } from "@/lib/supabase";
 import { KindSwitch } from "./KindSwitch";
 
@@ -35,7 +36,12 @@ export function PaperCard({ item }: { item: ItemRow }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pdfName, setPdfName] = useState("");
   const [uploadState, uploadAction, uploadPending] = useActionState(
-    uploadPaperPdf.bind(null, item.id),
+    async (previous: PaperState, formData: FormData) => {
+      const result = await sendWithPdfText(formData, (data) => uploadPaperPdf(item.id, previous, data));
+      // The form is reset after each send, so the file has to be chosen again.
+      if (!result.ok) setPdfName("");
+      return result;
+    },
     INITIAL,
   );
   const [retryState, retryAction, retryPending] = useActionState(
@@ -94,12 +100,12 @@ export function PaperCard({ item }: { item: ItemRow }) {
             </button>
             {pdfName ? (
               <button type="submit" className="btn btn-primary" disabled={uploadPending}>
-                {uploadPending ? "Uploading…" : "Upload PDF"}
+                {uploadPending ? "Reading and saving…" : "Upload PDF"}
               </button>
             ) : null}
           </form>
         ) : null}
-        <Errors states={[uploadState, retryState, releaseState]} />
+        <Errors states={[uploadPending ? INITIAL : uploadState, retryState, releaseState]} />
       </div>
     </article>
   );
