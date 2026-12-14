@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AUTH_COOKIE, siteToken } from "@/lib/auth";
+import { safeNextPath } from "@/lib/next-path";
 
 export async function login(formData: FormData) {
   const password = String(formData.get("password") || "");
@@ -20,5 +21,5 @@ export async function login(formData: FormData) {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
-  redirect(next.startsWith("/") ? next : "/");
+  redirect(safeNextPath(next));
 }
