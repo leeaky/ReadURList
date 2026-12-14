@@ -9,6 +9,7 @@ import {
   type ReleaseHeldState,
   type SubmitArticleBodyState,
 } from "@/app/actions";
+import { sendWithPdfText } from "@/lib/pdf-upload";
 import { hasExtractedBody, unfetchedIdleActionsDisabled } from "@/lib/unfetched";
 import type { ItemRow } from "@/lib/supabase";
 import { KindSwitch } from "./KindSwitch";
@@ -26,9 +27,16 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
   const [pdfName, setPdfName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const hasBody = hasExtractedBody(item.extracted_text);
-  const action = submitArticleBody.bind(null, item.id);
   const initialState: SubmitArticleBodyState = { ok: true, saved: false };
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const [state, formAction, pending] = useActionState(
+    async (previous: SubmitArticleBodyState, formData: FormData) => {
+      const result = await sendWithPdfText(formData, (data) => submitArticleBody(item.id, previous, data));
+      // The form is reset after each send, so the file has to be chosen again.
+      if (!result.ok) setPdfName("");
+      return result;
+    },
+    initialState,
+  );
   const deleteAction = deleteUnfetchedItem.bind(null, item.id);
   const deleteInitial: DeleteUnfetchedState = { ok: true };
   const [deleteState, deleteFormAction, deletePending] = useActionState(
@@ -228,7 +236,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
                 >
                   {pdfName || "Choose PDF"}
                 </button>
-                <p className="article-date text-muted">PDF, max 3.5 MB. Text is extracted on save.</p>
+                <p className="article-date text-muted">The text is read in your browser; only the text is saved.</p>
                 <div className="article-actions">
                   <button type="submit" className="btn btn-primary" disabled={pending || !pdfName}>
                     {pending ? "Saving…" : "Save for fill-in"}
