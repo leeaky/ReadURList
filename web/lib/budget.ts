@@ -23,3 +23,9 @@ export function budgetNote(setting: Budget, listBudget: Budget | null): string |
   const built = listBudget === "paused" ? "today is paused" : `today's was built for ${BUDGET_LABELS[listBudget]}`;
   return `Applies from tomorrow's list; ${built}.`;
 }
+
+/** The line under the switch: the note, and why card times need not add up to the list total. */
+export function budgetHint(setting: Budget, listBudget: Budget | null): string {
+  const note = budgetNote(setting, listBudget) ?? "Stays until you change it.";
+  return `${note} Each item counts as at least 15 minutes.`;
+}

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setBudget } from "@/app/actions";
-import { BUDGET_LABELS, BUDGETS, budgetNote, type Budget } from "@/lib/budget";
+import { BUDGET_LABELS, BUDGETS, budgetHint, type Budget } from "@/lib/budget";
 
 /** The daily budget (stage 17): a three-way switch that stays until you change it. */
 export function BudgetSwitch({
@@ -14,7 +14,6 @@ export function BudgetSwitch({
 }) {
   const [current, setCurrent] = useState<Budget>(setting);
   const [pending, startTransition] = useTransition();
-  const note = budgetNote(current, listBudget);
 
   function choose(next: Budget) {
     if (next === current || pending) return;
@@ -43,7 +42,7 @@ export function BudgetSwitch({
         ))}
       </div>
       <p className="text-muted budget-note" role="status">
-        {note ?? "Stays until you change it."}
+        {budgetHint(current, listBudget)}
       </p>
     </section>
   );

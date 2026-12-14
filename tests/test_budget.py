@@ -49,7 +49,7 @@ def test_a_30_minute_day_stops_at_30_and_records_the_budget(tmp_path):
     for n in range(1, 5):
         _add(n, 12, saved=DAY1 - timedelta(days=n))
     picks = persist_ranking(now=DAY1)
-    assert len(picks) == 2  # 12 + 12 fits, a third 12 would be 36
+    assert len(picks) == 2  # each 12-minute essay counts 15
     session = get_session()
     assert session.get(DayBudget, DAY1.date()).budget == "30"
     session.close()
@@ -60,7 +60,7 @@ def test_one_hour_takes_more(tmp_path):
     _set("60")
     for n in range(1, 7):
         _add(n, 12, saved=DAY1 - timedelta(days=n))
-    assert len(persist_ranking(now=DAY1)) == 5
+    assert len(persist_ranking(now=DAY1)) == 4  # each essay counts at least 15 minutes
 
 
 def test_a_paper_waiting_for_its_gist_is_never_on_the_list(tmp_path):

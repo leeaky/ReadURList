@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from readurlist.config import Settings
-from readurlist.db import Item, get_session, init_db
+from readurlist.db import BudgetSetting, Item, get_session, init_db
 from readurlist.effort import kind_label
 from readurlist.rank.run import format_digest, persist_ranking
 
@@ -99,6 +99,10 @@ def test_save_reply_for_a_blocked_pdf_points_to_unfetched(monkeypatch):
 
 def test_a_paper_without_its_gist_stays_out_of_the_days_list(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
+    session = get_session()
+    session.merge(BudgetSetting(id=1, budget="60"))  # room for all three that may be listed
+    session.commit()
+    session.close()
     done = _add("https://arxiv.org/abs/1", "a", kind="paper", gist_status="done")
     waiting = [
         _add(f"https://journal.org/{status}", "b", kind="paper", gist_status=status)
