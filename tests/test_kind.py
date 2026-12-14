@@ -261,3 +261,11 @@ def test_explore_fills_an_hour_alone_and_is_too_long_for_30_minutes():
 
 def test_the_telegram_list_labels_explore():
     assert kind_label("explore", 230) == "Explore · 60 min"
+
+
+@pytest.mark.parametrize(("sent", "lead"), [("24/7 uptime\nSnap", ""), ("2/3 24/7 uptime\nSnap", "2/3 ")])
+def test_a_title_like_a_batch_counter_is_not_doubled(tmp_path, sent, lead):
+    _db(tmp_path)
+    item_id = _add(title="24/7 uptime")
+    ((text, _),) = _tap(f"kind:{item_id}:essay", sent).edits
+    assert text == f"{lead}*24/7 uptime*\nSnap"

@@ -292,7 +292,7 @@ export function ItemCard({
                     type="button"
                     className="btn btn-secondary"
                     aria-pressed={kind === option}
-                    disabled={kindPending}
+                    aria-disabled={kindPending} // not `disabled`: that would drop keyboard focus
                     onClick={() => chooseKind(option)}
                   >
                     {KIND_NAMES[option]}

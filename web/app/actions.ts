@@ -277,7 +277,7 @@ export async function setItemKind(itemId: number, kind: Kind) {
   revalidateItem(itemId);
   revalidatePath("/unfetched");
   if ("gist_status" in fields && (fields.gist_status === "queued" || fields.gist_status === "waiting_pdf")) {
-    redirect("/unfetched"); // shows where it went: Papers waiting
+    redirect(`/unfetched#item-${itemId}`); // shows where it went: Papers waiting
   }
 }
 

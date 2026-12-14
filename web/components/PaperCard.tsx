@@ -52,7 +52,7 @@ export function PaperCard({ item }: { item: ItemRow }) {
   );
 
   return (
-    <article className="article-card is-needs">
+    <article id={`item-${item.id}`} className="article-card is-needs">
       <div className="article-header-main">
         <div className="article-meta-row">
           <span className="tag tag-outline">Paper</span>

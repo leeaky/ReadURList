@@ -602,6 +602,10 @@ textarea.input {
   font-size: 11px;
 }
 
+.read-label.text-muted {
+  opacity: 0.75; /* 4.5:1 at this size */
+}
+
 .article-title {
   margin: 0 0 3px;
   font-size: clamp(1rem, 0.35vw + 0.92rem, 1.125rem);
@@ -686,6 +690,10 @@ textarea.input {
   color: var(--color-text);
   font-weight: 700;
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.kind-switch .btn[aria-disabled="true"] {
+  opacity: 0.5;
 }
 
 .kind-switch .btn[aria-pressed="true"]::after {

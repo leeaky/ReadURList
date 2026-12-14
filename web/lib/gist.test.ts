@@ -89,6 +89,10 @@ describe("Essay · Paper · Explore on a card (stage 20 (c))", () => {
     }
   });
 
+  it("turns an essay into an Explore item, touching nothing else", () => {
+    assert.deepEqual(kindFields(row, "explore"), { kind: "explore" });
+  });
+
   it("changes nothing for the current kind, a stub or a missing item", () => {
     assert.equal(kindFields(row, "essay"), null);
     assert.equal(kindFields({ ...row, kind: null }, "essay"), null);

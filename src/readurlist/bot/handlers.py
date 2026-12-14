@@ -220,7 +220,9 @@ async def handle_kind_callback(update, context) -> None:
         await query.answer("Not found")
         return
     await query.answer(kind.title())
-    lead = REPLY_LEAD.match(getattr(query.message, "text", None) or "")
+    sent = getattr(query.message, "text", None) or ""
+    # A title such as "24/7 uptime" is not a batch counter.
+    lead = REPLY_LEAD.match("" if item.title and sent.startswith(item.title) else sent)
     reply, parse_mode = save_reply(
         item, settings.site_url, prefix=lead.group(1) or "", status=lead.group(2) or ""
     )
