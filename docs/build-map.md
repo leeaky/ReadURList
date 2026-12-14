@@ -303,7 +303,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
   - [x] (b) Deploy (you): merge to main so the website rebuilds, then check cards on All show short or long.
     Detail: merge the stage's pull request; open `/all` on the live site.
 - **How we know:** on the local database, All cards show "Short · N min" or "Long · N min", Short / Long chips narrow the list and keep the status filter, Organize's oldest unread shows the label, Unfetched still works.
-- **Issues:** none
+- **Issues:** I11 (2026-12-14, warranty): signing in could send you to another website. Why: after a correct password the site went to whatever `next` held if it started with `/`, and `//other-site.com` does. Fix, branch `factory/warranty-login-redirect-1`: only a path on this site is followed (`web/lib/next-path.ts`); `//`, backslash, control-character and dot-segment forms go to `/`. No database change. (Found by the PR 57 code review.)
 - **Verified:** 2026-11-01 — `web/`: `npm test` 81 passed, `npx tsc --noEmit` clean, `npm run build` clean. Dev site on the local database at 375 px: `/all?status=unread&length=long` → "3 articles · Unread · Long", labels "Long · 23 min", "Long · 24 min", "Long · 21 min"; chip links keep the other filter; Organize oldest unread "2026-10-11 · Long · 21 min" …; Unfetched 5 cards; no sideways scroll.
   2026-11-01 — Deploy: no database change; owner merged #15 (`d94f963`), Vercel production build on `d94f963` succeeded; owner checked All on the live site ("Merged, looks good").
 
