@@ -5,8 +5,8 @@ type Failed = { ok: false; error: string };
 
 /** Run in the browser before sending, and again on the server: the text is untrusted (R-0003). */
 export function checkPdfText(raw: string): { ok: true; text: string } | Failed {
-  // A form sends each line break as CRLF; count it once on both sides.
-  const text = raw.replace(/\r\n/g, "\n").trim();
+  // A form sends each line break as CRLF; count it once on both sides. Postgres refuses NUL.
+  const text = raw.replace(/\r\n/g, "\n").replace(/\u0000/g, "").trim();
   if (!text) {
     return { ok: false, error: "The PDF has no text to read. A scanned PDF won't work." };
   }
@@ -39,9 +39,12 @@ export async function sendWithPdfText<R>(
     let raw: string;
     try {
       raw = await extract(pdf);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : "unknown error";
-      return { ok: false, error: `Could not extract PDF text: ${detail}` };
+    } catch {
+      // A damaged file, or the PDF reader itself failed to load.
+      return {
+        ok: false,
+        error: "Could not read this PDF. It may be damaged. If it opens normally, reload the page and try again.",
+      };
     }
     const checked = checkPdfText(raw);
     if (!checked.ok) {
@@ -52,6 +55,6 @@ export async function sendWithPdfText<R>(
   try {
     return await send(formData);
   } catch {
-    return { ok: false, error: "Could not save. Check your connection and try again." };
+    return { ok: false, error: "Could not save. Try again, and reload the page if it keeps failing." };
   }
 }

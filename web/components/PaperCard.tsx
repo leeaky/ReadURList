@@ -105,7 +105,7 @@ export function PaperCard({ item }: { item: ItemRow }) {
             ) : null}
           </form>
         ) : null}
-        <Errors states={[uploadState, retryState, releaseState]} />
+        <Errors states={[uploadPending ? INITIAL : uploadState, retryState, releaseState]} />
       </div>
     </article>
   );

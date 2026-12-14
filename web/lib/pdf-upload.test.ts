@@ -49,6 +49,10 @@ describe("checkPdfText", () => {
     });
   });
 
+  it("drops NUL characters, which the database refuses", () => {
+    assert.deepEqual(checkPdfText("a\u0000b"), { ok: true, text: "ab" });
+  });
+
   it("counts a line break sent as CRLF once, as the browser did", () => {
     const sent = "a\r\n".repeat(MAX_PDF_TEXT_CHARS / 2) + "b";
     assert.equal(checkPdfText(sent.slice(0, -1)).ok, true);
@@ -79,7 +83,7 @@ describe("sendWithPdfText", () => {
       async () => {
         throw new Error("Invalid PDF structure.");
       },
-      /^Could not extract PDF text: Invalid PDF structure\.$/,
+      /^Could not read this PDF\. It may be damaged\. If it opens normally, reload the page and try again\.$/,
     ],
     ["a scan with no text", pdfFile(), async () => "", /no text to read/],
     ["too much text", pdfFile(), async () => "a".repeat(MAX_PDF_TEXT_CHARS + 1), /too long/],
@@ -94,6 +98,6 @@ describe("sendWithPdfText", () => {
 
   it("turns a thrown action into a message", async () => {
     const { result } = await run(form(pdfFile()), async () => "text", true);
-    assert.deepEqual(result, { ok: false, error: "Could not save. Check your connection and try again." });
+    assert.deepEqual(result, { ok: false, error: "Could not save. Try again, and reload the page if it keeps failing." });
   });
 });

@@ -26,6 +26,8 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
   const [confirming, setConfirming] = useState(false);
   const [pdfName, setPdfName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // The form is reset after each send; this puts pasted text back when the save fails.
+  const [draft, setDraft] = useState("");
   const hasBody = hasExtractedBody(item.extracted_text);
   const initialState: SubmitArticleBodyState = { ok: true, saved: false };
   const [state, formAction, pending] = useActionState(
@@ -33,6 +35,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
       const result = await sendWithPdfText(formData, (data) => submitArticleBody(item.id, previous, data));
       // The form is reset after each send, so the file has to be chosen again.
       if (!result.ok) setPdfName("");
+      setDraft(result.ok ? "" : String(formData.get("body") ?? ""));
       return result;
     },
     initialState,
@@ -73,6 +76,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
   function startPaste() {
     setConfirming(false);
     clearPdf();
+    setDraft("");
     setMode("paste");
   }
 
@@ -184,6 +188,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
                   className="input"
                   name="body"
                   rows={8}
+                  defaultValue={draft}
                   placeholder="Paste the article text here"
                   autoFocus
                 />
@@ -200,7 +205,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
                 >
                   Cancel
                 </button>
-                {!state.ok ? (
+                {!state.ok && !pending ? (
                   <p className="error" role="alert" aria-live="polite">
                     {state.error}
                   </p>
@@ -252,7 +257,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
                   >
                     Cancel
                   </button>
-                  {!state.ok ? (
+                  {!state.ok && !pending ? (
                     <p className="error" role="alert" aria-live="polite">
                       {state.error}
                     </p>
