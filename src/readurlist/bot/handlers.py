@@ -5,7 +5,7 @@ import logging
 import re
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.error import BadRequest
+from telegram.error import BadRequest, TimedOut
 
 from readurlist.db import mark_item_read, mark_item_skipped
 from readurlist.effort import EXPLORE_MINUTES
@@ -44,6 +44,16 @@ def format_held_ack(site_url: str, *, prefix: str = "") -> str:
     )
 
 
+async def _reply(update, text: str, **kwargs) -> bool:
+    """A reply that may time out: log it and carry on, so no link is lost (warranty)."""
+    try:
+        await update.message.reply_text(text, **kwargs)
+    except TimedOut:
+        logger.warning("Telegram reply timed out", exc_info=True)
+        return False
+    return True
+
+
 async def handle_message(update, context) -> None:
     settings = context.application.bot_data["settings"]
     llm = context.application.bot_data["llm"]
@@ -67,18 +77,24 @@ async def handle_message(update, context) -> None:
         total = len(urls)
         for index, url in enumerate(urls, 1):
             prefix = f"{index}/{total} " if total > 1 else ""
-            await update.message.reply_text(f"{prefix}Saving…")
+            await _reply(update, f"{prefix}Saving…")
             try:
                 item, created = await asyncio.to_thread(ingest_url, url, llm, settings, **marks)
             except Exception as exc:
                 logger.exception("Ingest failed for %s", url)
-                await update.message.reply_text(f"{prefix}Couldn't save that URL: {exc}")
+                if not await _reply(update, f"{prefix}Couldn't save that URL: {exc}"):
+                    await _reply(update, f"{prefix}Couldn't save that URL. Send the link again.")
                 continue
 
             reply, parse_mode = save_reply(
                 item, settings.site_url, prefix=prefix, status="" if created else "Already saved.\n"
             )
-            await update.message.reply_text(reply, parse_mode=parse_mode, reply_markup=kind_keyboard(item))
+            if not await _reply(update, reply, parse_mode=parse_mode, reply_markup=kind_keyboard(item)):
+                await _reply(
+                    update,
+                    f"{prefix}Saved. The reply timed out, so it may not have reached you. "
+                    "Send the link again to see it.",
+                )
         return
 
     await update.message.reply_text(
