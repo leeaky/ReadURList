@@ -36,6 +36,10 @@ def build_app(settings: Settings, llm: LLMProvider) -> Application:
     app = (
         Application.builder()
         .token(settings.telegram_bot_token)
+        # The 5-second default lost a save reply (warranty, 2026-12-14).
+        .connect_timeout(30)
+        .read_timeout(30)
+        .write_timeout(30)
         .build()
     )
     app.bot_data["settings"] = settings
