@@ -82,7 +82,8 @@ async def handle_message(update, context) -> None:
                 item, created = await asyncio.to_thread(ingest_url, url, llm, settings, **marks)
             except Exception as exc:
                 logger.exception("Ingest failed for %s", url)
-                await _reply(update, f"{prefix}Couldn't save that URL: {exc}")
+                if not await _reply(update, f"{prefix}Couldn't save that URL: {exc}"):
+                    await _reply(update, f"{prefix}Couldn't save that URL. Send the link again.")
                 continue
 
             reply, parse_mode = save_reply(

@@ -67,3 +67,22 @@ def test_sends_wait_longer_than_the_5_second_default(monkeypatch, name):
     monkeypatch.setattr(ApplicationBuilder, name, lambda self, value: seen.update({name: value}) or real(self, value))
     build_app(SETTINGS, None)
     assert seen == {name: 30}
+
+
+def test_a_failed_save_whose_error_times_out_says_so(monkeypatch):
+    def boom(url, llm, settings, **marks):
+        raise RuntimeError("no")
+
+    sent: list[str] = []
+
+    async def reply_text(reply, **kwargs):
+        if "that URL: " in reply:
+            raise TimedOut()
+        sent.append(reply)
+
+    monkeypatch.setattr("readurlist.bot.handlers.ingest_url", boom)
+    update = SimpleNamespace(effective_user=SimpleNamespace(id=1),
+                             message=SimpleNamespace(text="https://example.com/a", reply_text=reply_text))
+    context = SimpleNamespace(application=SimpleNamespace(bot_data={"settings": SETTINGS, "llm": None}))
+    asyncio.run(handle_message(update, context))
+    assert sent == ["Saving…", "Couldn't save that URL. Send the link again."]
