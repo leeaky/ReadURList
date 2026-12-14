@@ -33,7 +33,6 @@ import {
   GIST_WAITING,
   HELD_PAPER,
   kindFields,
-  notPaperFields,
   paperNext,
   paperUploadFields,
   paperUploadGuard,
@@ -270,7 +269,7 @@ export async function setItemKind(itemId: number, kind: Kind): Promise<boolean |
   if (!fields) {
     return;
   }
-  const { error } = await db.from("items").update(fields).eq("id", itemId).eq("ingest_status", "ready");
+  const { error } = await db.from("items").update(fields).eq("id", itemId).eq("ingest_status", row!.ingest_status);
   if (error) {
     throw new Error(error.message);
   }
@@ -508,42 +507,6 @@ export async function releaseAllHeldPapers(
   }
   revalidatePath("/unfetched");
   return { ok: true, released: data?.length ?? 0 };
-}
-
-/** "Not a paper" on Unfetched: the item goes back to the essays and the day's list. */
-export async function markItemNotPaper(
-  itemId: number,
-  _previousState: PaperState,
-  _formData: FormData,
-): Promise<PaperState> {
-  if (!Number.isInteger(itemId) || itemId <= 0) {
-    return { ok: false, error: "Invalid article." };
-  }
-  const db = supabaseAdmin();
-  const { data: row, error: readError } = await db
-    .from("items")
-    .select("id, ingest_status, kind, gist_status")
-    .eq("id", itemId)
-    .maybeSingle();
-  if (readError) {
-    return { ok: false, error: "Could not change this paper." };
-  }
-  const fields = notPaperFields(row);
-  if (!fields) {
-    return { ok: false, error: "This isn't a paper waiting for its gist." };
-  }
-  const { error } = await db
-    .from("items")
-    .update(fields)
-    .eq("id", itemId)
-    .eq("kind", "paper")
-    .in("gist_status", GIST_WAITING);
-  if (error) {
-    return { ok: false, error: "Could not change this paper." };
-  }
-  revalidateCorpus();
-  revalidatePath("/unfetched");
-  return { ok: true, done: true };
 }
 
 export type SubmitArticleBodyState =

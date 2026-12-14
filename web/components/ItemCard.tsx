@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   keepItem,
   sendItemToUnfetched,
-  setItemKind,
   setReadState,
   setSkipState,
   updateItemMetadata,
@@ -14,8 +12,8 @@ import {
   type UpdateItemMetadataState,
 } from "@/app/actions";
 import { AfterRead } from "./AfterRead";
+import { KindSwitch } from "./KindSwitch";
 import { laterLabel } from "@/lib/after-read";
-import { KIND_NAMES, KINDS, kindOf, type Kind } from "@/lib/effort";
 import { parseTopicList } from "@/lib/item-edit";
 import { isLetGoSuggestion, uniqueTopics } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
@@ -52,18 +50,6 @@ export function ItemCard({
   const letGo = isLetGoSuggestion(item);
   const restore = setSkipState.bind(null, item.id, false);
   const isPaper = item.kind === "paper";
-  const kind = kindOf(item);
-  const [kindPending, startKindChange] = useTransition();
-  const router = useRouter();
-
-  function chooseKind(next: Kind) {
-    if (next === kind || kindPending) return;
-    startKindChange(async () => {
-      if (await setItemKind(item.id, next)) {
-        router.push(`/unfetched#item-${item.id}`); // shows where it went: Papers waiting
-      }
-    });
-  }
   const topics = uniqueTopics(item.topics);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -289,20 +275,7 @@ export function ItemCard({
                 {item.url}
               </a>
               <div className="article-date text-muted">{formatDate(item.created_at)}</div>
-              <div className="kind-switch" role="group" aria-label="Kind">
-                {KINDS.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className="btn btn-secondary"
-                    aria-pressed={kind === option}
-                    aria-disabled={kindPending} // not `disabled`: that would drop keyboard focus
-                    onClick={() => chooseKind(option)}
-                  >
-                    {KIND_NAMES[option]}
-                  </button>
-                ))}
-              </div>
+              <KindSwitch item={item} />
               {confirmingSend ? null : <AfterRead item={item} onOpenChange={setAfterOpen} />}
               {confirmingSend || afterOpen ? null : (
                 <div className="article-actions">

@@ -32,8 +32,10 @@ export function kindFields(
   } | null,
   kind: Kind,
 ) {
-  if (!row || row.ingest_status !== "ready" || kindOf(row) === kind) return null;
+  if (!row || kindOf(row) === kind) return null;
   if (kind === "paper") {
+    // A page still without text gets its gist once it has it.
+    if (row.ingest_status !== "ready") return { kind, gist_status: null, gist_note: null };
     // A kept gist is there at once; otherwise the worker writes one, or it waits for a PDF.
     const gist_status = row.gist ? "done" : row.pdf_url ? "queued" : "waiting_pdf";
     return { kind, gist_status, gist_note: null };
@@ -119,13 +121,4 @@ export function releaseAllWords(count: number, searched: boolean): { button: str
   return searched
     ? { button: `Release ${count} held that match`, ask: `Write the gist of the ${count} held papers that match your search? ${why}` }
     : { button: `Release all ${count} held`, ask: `Write the gist of all ${count} held papers anyway? ${why}` };
-}
-
-/** "Not a paper" on Unfetched: back to an essay, into the day's list again. */
-export function notPaperFields(
-  row: { ingest_status?: string; kind?: string | null; gist_status?: string | null } | null,
-) {
-  if (!row || row.ingest_status !== "ready" || row.kind !== "paper") return null;
-  if (!GIST_WAITING.includes(row.gist_status ?? "")) return null;
-  return { kind: "essay", gist_status: null, gist_note: null, paper_text: null };
 }
