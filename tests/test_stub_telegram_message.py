@@ -26,7 +26,7 @@ def test_held_page_reply_says_held_and_where_to_release(monkeypatch):
     )
     monkeypatch.setattr(
         "readurlist.bot.handlers.ingest_url",
-        lambda url, llm, s: (SimpleNamespace(ingest_status="held", title="t", snapshot=""), True),
+        lambda url, llm, s: (SimpleNamespace(id=1, kind="essay", ingest_status="held", title="t", snapshot=""), True),
     )
     class FakeMessage:
         text = "https://example.com/a"
@@ -57,7 +57,7 @@ def _send(monkeypatch, text):
 
     def fake_ingest(url, llm, s, **kwargs):
         calls.append((url, kwargs))
-        return SimpleNamespace(ingest_status="ready", title="t", snapshot=""), True
+        return SimpleNamespace(id=1, kind="essay", ingest_status="ready", title="t", snapshot=""), True
 
     monkeypatch.setattr("readurlist.bot.handlers.ingest_url", fake_ingest)
 

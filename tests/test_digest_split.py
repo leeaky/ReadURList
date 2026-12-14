@@ -118,7 +118,7 @@ def test_a_short_digest_is_one_message_unchanged(tmp_path, monkeypatch):
     )
     expected = (
         f"Today's reads · budget 1 hour\nChange it on Today: {SITE}/\n\n{picks}\n"
-        "Last week: no budget days (paused all week) · 0 takeaways.\n\n"
+        "Last week: no budget days recorded yet · 0 takeaways.\n\n"
         f"Unfetched: 1 waiting (1 page to paste): {SITE}/unfetched"
     )
     assert [m["text"] for m in bot.sent] == [expected]

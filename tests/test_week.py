@@ -70,7 +70,7 @@ def test_three_of_five_budget_days_with_two_paused_and_two_takeaways(tmp_path):
     _takeaway(b, _day(1))
 
     stats = week_stats(START, END)
-    assert stats == WeekStats(budget_days=5, on_budget=3, takeaways=2)
+    assert stats == WeekStats(budget_days=5, on_budget=3, takeaways=2, paused_days=2)
     assert week_line(stats) == "Last week: 3 of 5 days on budget · 2 takeaways. Working."
 
 
@@ -96,8 +96,24 @@ def test_half_passes_and_one_takeaway_is_singular():
 
 
 def test_all_paused_week_has_no_verdict_but_counts_takeaways():
-    stats = WeekStats(budget_days=0, on_budget=0, takeaways=2)
+    stats = WeekStats(budget_days=0, on_budget=0, takeaways=2, paused_days=7)
     assert week_line(stats) == "Last week: no budget days (paused all week) · 2 takeaways."
+
+
+def test_days_with_no_record_are_not_called_paused(tmp_path):
+    _db(tmp_path)
+    stats = week_stats(START, END)
+    assert week_line(stats) == "Last week: no budget days recorded yet · 0 takeaways."
+
+
+def test_some_recorded_paused_days_and_the_rest_unrecorded(tmp_path):
+    _db(tmp_path)
+    _budget(_day(5), "paused")
+    _budget(_day(6), "paused")
+    _budget(START - timedelta(days=1), "paused")  # outside the week
+    stats = week_stats(START, END)
+    assert stats.paused_days == 2
+    assert week_line(stats) == "Last week: no budget days recorded yet (2 paused) · 0 takeaways."
 
 
 def test_days_outside_the_week_are_ignored(tmp_path):

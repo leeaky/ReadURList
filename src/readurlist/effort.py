@@ -25,10 +25,14 @@ def effort(words: int) -> tuple[str, int]:
 
 # Stage 14: a paper is read through its gist, which the day's budget counts as 15 minutes.
 GIST_MINUTES = 15
+# Stage 20: the word count can't see an interactive page's size (Q18).
+EXPLORE_MINUTES = 60
 
 
 def kind_label(kind: str | None, words: int | None) -> str:
-    """'Paper · gist 15 min' or 'Essay · 12 min'; an item not yet marked is an essay."""
+    """'Paper · gist 15 min', 'Explore · 60 min' or 'Essay · 12 min'; an item not yet marked is an essay."""
+    if kind == "explore":
+        return f"Explore · {EXPLORE_MINUTES} min"
     if kind == "paper":
         return f"Paper · gist {GIST_MINUTES} min"
     return "Essay" if words is None else f"Essay · {effort(words)[1]} min"

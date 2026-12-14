@@ -13,6 +13,7 @@ from telegram.ext import (
 
 from readurlist.bot.handlers import (
     handle_digest,
+    handle_kind_callback,
     handle_message,
     handle_read_callback,
     handle_skip_callback,
@@ -45,6 +46,7 @@ def build_app(settings: Settings, llm: LLMProvider) -> Application:
     app.add_handler(CommandHandler("digest", handle_digest))
     app.add_handler(CallbackQueryHandler(handle_read_callback, pattern=r"^read:"))
     app.add_handler(CallbackQueryHandler(handle_skip_callback, pattern=r"^skip:"))
+    app.add_handler(CallbackQueryHandler(handle_kind_callback, pattern=r"^kind:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     if app.job_queue is not None:

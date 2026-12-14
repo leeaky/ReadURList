@@ -4,13 +4,19 @@ import asyncio
 import logging
 import re
 
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.error import BadRequest
+
 from readurlist.db import mark_item_read, mark_item_skipped
-from readurlist.ingest import INGEST_HELD, INGEST_PENDING_BODY, ingest_url
+from readurlist.effort import EXPLORE_MINUTES
+from readurlist.ingest import INGEST_HELD, INGEST_PENDING_BODY, KINDS, ingest_url, set_kind
 from readurlist.ingest.extract import find_urls
 from readurlist.rank.run import PartlySent, run_digest_job
 
 logger = logging.getLogger(__name__)
 PAPER_WORD = re.compile(r"\bpaper\b", re.IGNORECASE)
+# A save reply's "2/3 " and "Already saved.", kept when a tap rewrites it.
+REPLY_LEAD = re.compile(r"(\d+/\d+ )?(Already saved\.\n)?")
 
 
 def format_stub_ack(site_url: str, *, prefix: str = "") -> str:
@@ -69,25 +75,10 @@ async def handle_message(update, context) -> None:
                 await update.message.reply_text(f"{prefix}Couldn't save that URL: {exc}")
                 continue
 
-            if item.ingest_status == INGEST_PENDING_BODY:
-                await update.message.reply_text(
-                    format_stub_ack(settings.site_url, prefix=prefix)
-                )
-                continue
-            if item.ingest_status == INGEST_HELD:
-                await update.message.reply_text(
-                    format_held_ack(settings.site_url, prefix=prefix)
-                )
-                continue
-
-            title = _escape_md(item.title or url)
-            snapshot = _escape_md(item.snapshot or "")
-            status = "" if created else "Already saved.\n"
-            ack = f"{prefix}{status}*{title}*\n{snapshot}".strip()
-            paper = _paper_line(item, settings.site_url)
-            if paper:
-                ack += f"\n\n{paper}"
-            await update.message.reply_text(ack, parse_mode="Markdown")
+            reply, parse_mode = save_reply(
+                item, settings.site_url, prefix=prefix, status="" if created else "Already saved.\n"
+            )
+            await update.message.reply_text(reply, parse_mode=parse_mode, reply_markup=kind_keyboard(item))
         return
 
     await update.message.reply_text(
@@ -179,12 +170,75 @@ async def handle_skip_callback(update, context) -> None:
     await query.answer("Skipped")
 
 
+def save_reply(item, site_url: str, *, prefix: str = "", status: str = "") -> tuple[str, str | None]:
+    """The reply to a saved link, and its parse mode."""
+    if item.ingest_status in (INGEST_PENDING_BODY, INGEST_HELD):
+        stub = format_stub_ack if item.ingest_status == INGEST_PENDING_BODY else format_held_ack
+        text, parse_mode = stub(site_url, prefix=prefix), None
+        line = "Paper: its gist is written once the page's text is in." if item.kind == "paper" else ""
+    else:
+        title = _escape_md(item.title or item.url)
+        text = f"{prefix}{status}*{title}*\n{_escape_md(item.snapshot or '')}".strip()
+        parse_mode, line = "Markdown", _paper_line(item, site_url)
+    if item.kind == "explore":
+        line = f"Explore: counts {EXPLORE_MINUTES} minutes in your daily budget."
+    return (f"{text}\n\n{line}" if line else text), parse_mode
+
+
+def kind_keyboard(item) -> InlineKeyboardMarkup:
+    """Essay · Paper · Explore, the current one ticked (stage 20)."""
+    current = item.kind or "essay"
+    return InlineKeyboardMarkup(
+        [[
+            InlineKeyboardButton(
+                kind.title() + (" ✓" if kind == current else ""), callback_data=f"kind:{item.id}:{kind}"
+            )
+            for kind in KINDS
+        ]]
+    )
+
+
+async def handle_kind_callback(update, context) -> None:
+    settings = context.application.bot_data["settings"]
+    query = update.callback_query
+    if not query or not query.data:
+        return
+    if not update.effective_user or update.effective_user.id != settings.telegram_user_id:
+        await query.answer("Not allowed.")
+        return
+    try:
+        _, raw_id, kind = query.data.split(":")
+        item_id = int(raw_id)
+    except ValueError:
+        await query.answer("Bad button")
+        return
+    if kind not in KINDS:
+        await query.answer("Bad button")
+        return
+    item = set_kind(item_id, kind)
+    if item is None:
+        await query.answer("Not found")
+        return
+    await query.answer(kind.title())
+    lead = REPLY_LEAD.match(getattr(query.message, "text", None) or "")
+    reply, parse_mode = save_reply(
+        item, settings.site_url, prefix=lead.group(1) or "", status=lead.group(2) or ""
+    )
+    try:
+        await query.edit_message_text(reply, parse_mode=parse_mode, reply_markup=kind_keyboard(item))
+    except BadRequest as exc:  # tapping the ticked button changes nothing
+        if "not modified" not in str(exc).lower():
+            raise
+
+
 def _paper_line(item, site_url: str) -> str:
     """Stage 14: where a saved paper's gist is, or why it has none yet."""
     if getattr(item, "kind", None) != "paper":
         return ""
     base = (site_url or "").rstrip("/")
     where = f": {base}/unfetched" if base else " on the website"
+    if item.gist_status in (None, "queued"):
+        return "Gist: written at the next daily run."
     if item.gist_status == "done":
         return f"Gist: {base}/gist/{item.id}" if base else "Gist ready on the website."
     if item.gist_status == "waiting_pdf":
