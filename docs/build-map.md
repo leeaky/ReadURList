@@ -543,7 +543,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stages 14, 17, warranty fix I6
 - **Produces:** one tap to say what each link is, and a day's list that prices interactive pages honestly.
 - **Terms:** Kind, Explore, Gist, Daily budget, Reading time
-- **Status:** in progress
+- **Status:** done
 - **Added after sign-off:** yes
 - **Tasks:**
   - [x] (a) New links are saved as essays; an arXiv link, or a page that names its PDF, is no longer made a paper on its own.
@@ -558,8 +558,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
     Detail: added by the owner on 2026-12-14 ("ok"). Budgets are recorded only since stage 17 went live, and the line said "paused all week" for days with no record. Done 2026-12-14: Monday's line and Today's panel say "no budget days recorded yet" (with "(2 paused)" if some days were recorded as paused), and "no budget days (paused all week)" only when all seven were.
   - [x] (f) Code review and UX review, each in a separate session.
     Detail: both ran 2026-12-14. Code review: done, after the fixes below; every later commit was re-reviewed. `uv run pytest -q`: 302 passed; `npm test`: 155 passed. UX review (in a browser on seeded dev data; Telegram text read, not sent): done, after the fixes below.
-  - [ ] (g) Deploy (you): merge, update the live worker.
-    Detail: no migration. Merge, then `.\scripts\live-worker-update.ps1`, then save a link in Telegram and tap Explore.
+  - [x] (g) Deploy (you): merge, update the live worker.
+    Detail: no migration. Merge, then `.\scripts\live-worker-update.ps1`, then save a link in Telegram and tap Explore. Done 2026-12-14: PR 51 merged and the live worker updated, then the reply fix (I8, PR 52) merged and updated too; you checked it in Telegram: "works great".
 - **How we know:** saving `https://arxiv.org/abs/1706.03762` with no word gives an essay, with its full reading time and no gist. Tapping Paper on the reply ticks Paper and gives it a gist at the next daily run. Saving the LLM walk-through and tapping Explore shows "Explore" on its card, and it costs the day's budget 60 minutes: on a 1-hour day it is the whole list, and on a 30-minute day it isn't offered. Changing a card from Essay to Explore on the website does the same. A link sent with the word "paper" is still a paper.
 - **Issues:**
   - I1 (code review): a title starting like "24/7" was repeated in the Telegram reply after a tap. Fixed.
