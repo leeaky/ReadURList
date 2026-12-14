@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { READY_CORPUS_SELECT } from "./corpus.ts";
-import { allHref, effortLabel, effortOf, kindCount, kindFromParam, kindLabel, matchesKind } from "./effort.ts";
+import { allHref, effortLabel, effortOf, kindCount, kindFromParam, kindLabel, matchesKind, pickMinutes } from "./effort.ts";
 
 describe("effort label", () => {
   it("is short under 15 minutes at 230 words a minute, long from 15", () => {
@@ -69,5 +69,22 @@ describe("paper or essay (stage 14)", () => {
     assert.equal(allHref("unread", null), "/all?status=unread");
     assert.equal(allHref(null, "paper"), "/all?kind=paper");
     assert.equal(allHref("unread", "essay"), "/all?status=unread&kind=essay");
+  });
+});
+
+describe("Explore (stage 20)", () => {
+  it("has its own label and costs 60 minutes whatever its words", () => {
+    assert.equal(kindLabel({ kind: "explore", word_count: 230 }), "Explore · 60 min");
+    for (const word_count of [null, 1, 30000]) {
+      assert.equal(pickMinutes({ kind: "explore", word_count }), 60);
+    }
+  });
+
+  it("is its own filter, apart from essays", () => {
+    assert.equal(matchesKind({ kind: "explore" }, "explore"), true);
+    assert.equal(matchesKind({ kind: "explore" }, "essay"), false);
+    assert.equal(kindFromParam("explore"), "explore");
+    assert.equal(kindCount(1, "explore"), "1 Explore item");
+    assert.equal(kindCount(2, "explore"), "2 Explore items");
   });
 });

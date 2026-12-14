@@ -52,10 +52,10 @@ describe("Daily budget", () => {
   });
 
   it("always says that each item counts as at least 15 minutes", () => {
-    assert.equal(budgetHint("60", "60"), "Stays until you change it. Each item counts as at least 15 minutes.");
+    assert.equal(budgetHint("60", "60"), "Stays until you change it. Each item counts as at least 15 minutes, an Explore item as 60.");
     assert.equal(
       budgetHint("60", "30"),
-      "Applies from tomorrow's list; today's was built for 30 minutes. Each item counts as at least 15 minutes.",
+      "Applies from tomorrow's list; today's was built for 30 minutes. Each item counts as at least 15 minutes, an Explore item as 60.",
     );
   });
 

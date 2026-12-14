@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   keepItem,
-  markItemAsPaper,
   sendItemToUnfetched,
+  setItemKind,
   setReadState,
   setSkipState,
   updateItemMetadata,
@@ -14,6 +14,7 @@ import {
 } from "@/app/actions";
 import { AfterRead } from "./AfterRead";
 import { laterLabel } from "@/lib/after-read";
+import { KIND_NAMES, KINDS, kindOf, type Kind } from "@/lib/effort";
 import { parseTopicList } from "@/lib/item-edit";
 import { isLetGoSuggestion, uniqueTopics } from "@/lib/filters";
 import type { ItemRow } from "@/lib/supabase";
@@ -50,7 +51,15 @@ export function ItemCard({
   const letGo = isLetGoSuggestion(item);
   const restore = setSkipState.bind(null, item.id, false);
   const isPaper = item.kind === "paper";
-  const markPaper = markItemAsPaper.bind(null, item.id);
+  const kind = kindOf(item);
+  const [kindPending, startKindChange] = useTransition();
+
+  function chooseKind(next: Kind) {
+    if (next === kind || kindPending) return;
+    startKindChange(async () => {
+      await setItemKind(item.id, next);
+    });
+  }
   const topics = uniqueTopics(item.topics);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -276,6 +285,20 @@ export function ItemCard({
                 {item.url}
               </a>
               <div className="article-date text-muted">{formatDate(item.created_at)}</div>
+              <div className="kind-switch" role="group" aria-label="Kind">
+                {KINDS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-pressed={kind === option}
+                    disabled={kindPending}
+                    onClick={() => chooseKind(option)}
+                  >
+                    {KIND_NAMES[option]}
+                  </button>
+                ))}
+              </div>
               {confirmingSend ? null : <AfterRead item={item} onOpenChange={setAfterOpen} />}
               {confirmingSend || afterOpen ? null : (
                 <div className="article-actions">
@@ -310,13 +333,6 @@ export function ItemCard({
                   <button type="button" className="btn btn-secondary" onClick={startEdit}>
                     Edit
                   </button>
-                  {isPaper ? null : (
-                    <form action={markPaper}>
-                      <button type="submit" className="btn btn-secondary">
-                        This is a paper
-                      </button>
-                    </form>
-                  )}
                   <button
                     type="button"
                     className="btn btn-secondary"

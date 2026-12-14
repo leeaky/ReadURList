@@ -22,10 +22,19 @@ export function effortLabel(words: number | null | undefined): string | null {
   return `${effort === "short" ? "Short" : "Long"} · ${readingMinutes(words)} min`;
 }
 
-// Stage 14: every item is a paper or an essay. A paper is read through its gist,
-// which the day's budget counts as 15 minutes; an essay by its reading time, at least 15.
-export type Kind = "paper" | "essay";
+// Stages 14 and 20: every item is an essay, a paper or an Explore item. A paper is read
+// through its gist, which the day's budget counts as 15 minutes; an essay by its reading
+// time, at least 15; Explore (an interactive page the word count can't size) as 60.
+export const KINDS = ["essay", "paper", "explore"] as const;
+export type Kind = (typeof KINDS)[number];
+export const KIND_NAMES: Record<Kind, string> = { essay: "Essay", paper: "Paper", explore: "Explore" };
 export const GIST_MINUTES = 15;
+export const EXPLORE_MINUTES = 60;
+
+/** An item saved before stage 14 and not yet marked counts as an essay. */
+export function kindOf(item: { kind?: string | null }): Kind {
+  return KINDS.find((kind) => kind === item.kind) ?? "essay";
+}
 
 export function kindLabel(item: {
   kind?: string | null;
@@ -35,11 +44,13 @@ export function kindLabel(item: {
   if (item.kind === "paper") {
     return item.gist_status === "done" ? `Paper · gist ${GIST_MINUTES} min` : "Paper · gist waiting";
   }
+  if (item.kind === "explore") return `Explore · ${EXPLORE_MINUTES} min`;
   return item.word_count == null ? "Essay" : `Essay · ${readingMinutes(item.word_count)} min`;
 }
 
-/** What an item costs the daily budget: its reading time, at least 15 minutes; a gist is 15. */
+/** What an item costs the daily budget: its reading time, at least 15 minutes; a gist is 15; Explore is 60. */
 export function pickMinutes(item: { kind?: string | null; word_count?: number | null }): number {
+  if (item.kind === "explore") return EXPLORE_MINUTES;
   if (item.kind === "paper" || item.word_count == null) return GIST_MINUTES;
   return Math.max(GIST_MINUTES, readingMinutes(item.word_count));
 }
@@ -53,18 +64,21 @@ export function plannedLine(
   return `${items.reduce((sum, item) => sum + pickMinutes(item), 0)} of ${budgetMinutes} minutes`;
 }
 
-// An item saved before stage 14 and not yet marked counts as an essay.
 export function matchesKind(item: { kind?: string | null }, kind: Kind | null): boolean {
-  if (kind == null) return true;
-  return (item.kind === "paper" ? "paper" : "essay") === kind;
+  return kind == null || kindOf(item) === kind;
 }
 
 export function kindFromParam(value: string | undefined): Kind | null {
-  return value === "paper" || value === "essay" ? value : null;
+  return KINDS.find((kind) => kind === value) ?? null;
 }
 
 export function kindCount(n: number, kind: Kind | null): string {
-  const [one, many] = kind === "paper" ? ["paper", "papers"] : kind === "essay" ? ["essay", "essays"] : ["article", "articles"];
+  const words: Record<Kind, [string, string]> = {
+    essay: ["essay", "essays"],
+    paper: ["paper", "papers"],
+    explore: ["Explore item", "Explore items"],
+  };
+  const [one, many] = kind ? words[kind] : ["article", "articles"];
   return `${n} ${n === 1 ? one : many}`;
 }
 

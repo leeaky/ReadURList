@@ -674,6 +674,24 @@ textarea.input {
 }
 
 /* A form of buttons inside the row (the PDF upload) lines up with the row's other buttons. */
+.kind-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: var(--space-3);
+}
+
+/* Like the budget switch: a tick as well as colour. */
+.kind-switch .btn[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.kind-switch .btn[aria-pressed="true"]::after {
+  content: " ✓";
+}
+
 .article-actions .article-actions {
   margin-top: 0;
 }
@@ -1061,7 +1079,8 @@ section + section .section-title {
     gap: var(--space-2);
   }
 
-  .article-actions .btn {
+  .article-actions .btn,
+  .kind-switch .btn {
     min-height: 44px;
   }
 

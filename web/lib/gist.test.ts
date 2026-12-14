@@ -4,7 +4,7 @@ import {
   GIST_WAITING,
   gistSections,
   isPaperWaiting,
-  markPaperFields,
+  kindFields,
   notPaperFields,
   onTodayList,
   paperNext,
@@ -54,29 +54,46 @@ describe("Today keeps papers off until their gist is written", () => {
   });
 });
 
-describe("This is a paper (stage 14 (a))", () => {
-  it("marks an essay as a paper that waits for its PDF", () => {
-    assert.deepEqual(markPaperFields({ ingest_status: "ready", kind: "essay", pdf_url: null }), {
-      kind: "paper",
-      gist_status: "waiting_pdf",
-    });
-    assert.deepEqual(markPaperFields({ ingest_status: "ready", kind: null }), {
-      kind: "paper",
-      gist_status: "waiting_pdf",
-    });
-  });
+describe("Essay · Paper · Explore on a card (stage 20 (c))", () => {
+  const row = { ingest_status: "ready", kind: "essay", pdf_url: null, gist: null, gist_status: null };
 
-  it("queues the gist when the PDF is already known", () => {
-    assert.deepEqual(markPaperFields({ ingest_status: "ready", kind: "essay", pdf_url: "https://x.org/a.pdf" }), {
+  it("queues a gist for a paper with a known PDF, or waits for one", () => {
+    assert.deepEqual(kindFields({ ...row, pdf_url: "https://x.org/a.pdf" }, "paper"), {
       kind: "paper",
       gist_status: "queued",
+      gist_note: null,
+    });
+    assert.deepEqual(kindFields(row, "paper"), { kind: "paper", gist_status: "waiting_pdf", gist_note: null });
+  });
+
+  it("has a kept gist at once when it is a paper again", () => {
+    assert.deepEqual(kindFields({ ...row, gist: { problem: "p" }, gist_status: "done" }, "paper"), {
+      kind: "paper",
+      gist_status: "done",
+      gist_note: null,
     });
   });
 
-  it("refuses an item that is already a paper or isn't ready", () => {
-    assert.equal(markPaperFields({ ingest_status: "ready", kind: "paper" }), null);
-    assert.equal(markPaperFields({ ingest_status: "pending_body", kind: "essay" }), null);
-    assert.equal(markPaperFields(null), null);
+  it("keeps the gist when a paper stops being one", () => {
+    assert.deepEqual(kindFields({ ...row, kind: "paper", gist_status: "done" }, "essay"), { kind: "essay" });
+  });
+
+  it("clears the wait when a paper leaves before its gist", () => {
+    for (const status of GIST_WAITING) {
+      assert.deepEqual(kindFields({ ...row, kind: "paper", gist_status: status }, "explore"), {
+        kind: "explore",
+        gist_status: null,
+        gist_note: null,
+        paper_text: null,
+      });
+    }
+  });
+
+  it("changes nothing for the current kind, a stub or a missing item", () => {
+    assert.equal(kindFields(row, "essay"), null);
+    assert.equal(kindFields({ ...row, kind: null }, "essay"), null);
+    assert.equal(kindFields({ ...row, ingest_status: "pending_body" }, "paper"), null);
+    assert.equal(kindFields(null, "paper"), null);
   });
 });
 

@@ -27,5 +27,5 @@ export function budgetNote(setting: Budget, listBudget: Budget | null): string |
 /** The line under the switch: the note, and why card times need not add up to the list total. */
 export function budgetHint(setting: Budget, listBudget: Budget | null): string {
   const note = budgetNote(setting, listBudget) ?? "Stays until you change it.";
-  return `${note} Each item counts as at least 15 minutes.`;
+  return `${note} Each item counts as at least 15 minutes, an Explore item as 60.`;
 }

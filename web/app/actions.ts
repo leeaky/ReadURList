@@ -32,7 +32,7 @@ import {
 import {
   GIST_WAITING,
   HELD_PAPER,
-  markPaperFields,
+  kindFields,
   notPaperFields,
   paperNext,
   paperUploadFields,
@@ -40,6 +40,7 @@ import {
 } from "@/lib/gist";
 import { parseTakeaway, takeawayRow } from "@/lib/after-read";
 import { parseBudget } from "@/lib/budget";
+import { KINDS, type Kind } from "@/lib/effort";
 import { supabaseAdmin, type ItemRow } from "@/lib/supabase";
 
 function revalidateCorpus() {
@@ -251,33 +252,33 @@ export async function recordGoDeeper(itemId: number) {
   revalidateItem(itemId);
 }
 
-/** "This is a paper" (stage 14 (a)): it waits on Unfetched until its gist is written. */
-export async function markItemAsPaper(itemId: number) {
+/** Essay · Paper · Explore on a card (stage 20 (c)). A paper with no gist yet goes to Unfetched. */
+export async function setItemKind(itemId: number, kind: Kind) {
+  if (!Number.isInteger(itemId) || itemId <= 0 || !KINDS.includes(kind)) {
+    return;
+  }
   const db = supabaseAdmin();
   const { data: row, error: readError } = await db
     .from("items")
-    .select("id, ingest_status, kind, pdf_url")
+    .select("id, ingest_status, kind, pdf_url, gist, gist_status")
     .eq("id", itemId)
     .maybeSingle();
   if (readError) {
     throw new Error(readError.message);
   }
-  const fields = markPaperFields(row);
+  const fields = kindFields(row, kind);
   if (!fields) {
     return;
   }
-  const { error } = await db
-    .from("items")
-    .update(fields)
-    .eq("id", itemId)
-    .eq("ingest_status", "ready")
-    .or("kind.is.null,kind.eq.essay"); // never undo a paper marked meanwhile
+  const { error } = await db.from("items").update(fields).eq("id", itemId).eq("ingest_status", "ready");
   if (error) {
     throw new Error(error.message);
   }
-  revalidateCorpus();
+  revalidateItem(itemId);
   revalidatePath("/unfetched");
-  redirect("/unfetched"); // shows where it went: Papers waiting
+  if ("gist_status" in fields && (fields.gist_status === "queued" || fields.gist_status === "waiting_pdf")) {
+    redirect("/unfetched"); // shows where it went: Papers waiting
+  }
 }
 
 export type UpdateItemMetadataState =

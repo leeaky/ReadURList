@@ -1,4 +1,6 @@
 // A paper's gist (build map stage 14): four parts, written by the worker.
+import { kindOf, type Kind } from "./effort.ts";
+
 const PARTS: Array<[key: string, heading: string]> = [
   ["problem", "The problem"],
   ["idea", "The idea"],
@@ -19,12 +21,25 @@ export function onTodayList(item: { kind?: string | null; gist_status?: string |
   return item.kind !== "paper" || item.gist_status === "done";
 }
 
-/** "This is a paper" on the website: no PDF known, so it waits on Unfetched for an upload. */
-export function markPaperFields(
-  row: { ingest_status?: string; kind?: string | null; pdf_url?: string | null } | null,
-): { kind: "paper"; gist_status: "waiting_pdf" | "queued" } | null {
-  if (!row || row.ingest_status !== "ready" || row.kind === "paper") return null;
-  return { kind: "paper", gist_status: row.pdf_url ? "queued" : "waiting_pdf" };
+/** One tap on a card's Essay · Paper · Explore (stage 20); the worker's copy is set_kind. */
+export function kindFields(
+  row: {
+    ingest_status?: string;
+    kind?: string | null;
+    pdf_url?: string | null;
+    gist?: unknown;
+    gist_status?: string | null;
+  } | null,
+  kind: Kind,
+) {
+  if (!row || row.ingest_status !== "ready" || kindOf(row) === kind) return null;
+  if (kind === "paper") {
+    // A kept gist is there at once; otherwise the worker writes one, or it waits for a PDF.
+    const gist_status = row.gist ? "done" : row.pdf_url ? "queued" : "waiting_pdf";
+    return { kind, gist_status, gist_note: null };
+  }
+  if (row.gist_status === "done" || !row.gist_status) return { kind };
+  return { kind, gist_status: null, gist_note: null, paper_text: null };
 }
 
 /** Gist states that keep a paper on Unfetched (stage 14 (e), (f)). */
