@@ -1,6 +1,6 @@
 # readurlist — Build Map
 
-**Status:** building (signed off 2026-10-31)
+**Status:** built 2026-12-14
 **Warranty:** 30 days from 2026-12-14 (owner, 2026-12-14: "Yes, 30 days")
 
 **Sources (the authority for this map):**
