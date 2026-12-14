@@ -25,20 +25,26 @@ describe("Daily budget", () => {
     assert.equal(parseBudget(30), null);
   });
 
-  it("counts a gist as 15 minutes and an essay as its reading time", () => {
+  it("counts a gist as 15 minutes and a long essay as its reading time", () => {
     assert.equal(pickMinutes({ kind: "paper", gist_status: "done", word_count: 10000 }), 15);
-    assert.equal(pickMinutes({ kind: "essay", word_count: 2760 }), 12);
     assert.equal(pickMinutes({ kind: null, word_count: 9200 }), 40);
     assert.equal(pickMinutes({ kind: "essay", word_count: null }), 15); // unknown length counts as a gist
+  });
+
+  it("counts an essay as at least 15 minutes", () => {
+    assert.equal(pickMinutes({ kind: "essay", word_count: 690 }), 15);
+    assert.equal(pickMinutes({ kind: null, word_count: 9200 }), 40);
+    const short = [1, 2, 3, 4].map(() => ({ kind: "essay", word_count: 690 }));
+    assert.equal(plannedLine(short, BUDGET_MINUTES["60"]), "60 of 60 minutes");
   });
 
   it("says how much of the budget the list uses", () => {
     const items = [
       { kind: "paper", gist_status: "done", word_count: 9000 },
       { kind: "paper", gist_status: "done", word_count: 9000 },
-      { kind: "essay", word_count: 1840 },
+      { kind: "essay", word_count: 4600 },
     ];
-    assert.equal(plannedLine(items, BUDGET_MINUTES["60"]), "38 of 60 minutes");
+    assert.equal(plannedLine(items, BUDGET_MINUTES["60"]), "50 of 60 minutes");
     assert.equal(plannedLine(items.slice(0, 1), BUDGET_MINUTES["30"]), "15 of 30 minutes");
     assert.equal(plannedLine([], BUDGET_MINUTES["60"]), null);
     assert.equal(plannedLine(items, BUDGET_MINUTES.paused), null);

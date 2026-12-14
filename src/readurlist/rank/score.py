@@ -104,10 +104,11 @@ def _reason(item: RankItem, *, same_subject: int, age_days: float, subject: int,
 
 
 def item_minutes(item: RankItem) -> int:
-    """What the item costs the day's budget: a paper's gist is 15 minutes, an essay its reading time."""
+    """What the item costs the day's budget: its reading time, at least 15 minutes; a paper's gist is 15."""
     if item.kind == "paper" or item.word_count is None:  # unknown length counts as a gist
         return GIST_MINUTES
-    return effort(item.word_count)[1]
+    # The words on screen can undercount a short or interactive page (owner, 2026-12-14).
+    return max(GIST_MINUTES, effort(item.word_count)[1])
 
 
 def build_day_list(

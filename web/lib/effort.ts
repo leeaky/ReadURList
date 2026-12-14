@@ -23,7 +23,7 @@ export function effortLabel(words: number | null | undefined): string | null {
 }
 
 // Stage 14: every item is a paper or an essay. A paper is read through its gist,
-// which the day's budget counts as 15 minutes; an essay by its reading time.
+// which the day's budget counts as 15 minutes; an essay by its reading time, at least 15.
 export type Kind = "paper" | "essay";
 export const GIST_MINUTES = 15;
 
@@ -38,10 +38,10 @@ export function kindLabel(item: {
   return item.word_count == null ? "Essay" : `Essay · ${readingMinutes(item.word_count)} min`;
 }
 
-/** What an item costs the daily budget (stage 17): a gist is 15 minutes, an essay its reading time. */
+/** What an item costs the daily budget: its reading time, at least 15 minutes; a gist is 15. */
 export function pickMinutes(item: { kind?: string | null; word_count?: number | null }): number {
   if (item.kind === "paper" || item.word_count == null) return GIST_MINUTES;
-  return readingMinutes(item.word_count);
+  return Math.max(GIST_MINUTES, readingMinutes(item.word_count));
 }
 
 /** '38 of 60 minutes', or null when there's no list or no budget (paused). */

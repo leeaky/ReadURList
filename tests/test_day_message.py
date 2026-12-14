@@ -25,7 +25,7 @@ def _add(url: str, subject: str, saved: datetime, words: int | None = 1000,
 def test_message_is_one_list_in_score_order_under_the_budget(tmp_path):
     init_db(f"sqlite:///{tmp_path / 't.db'}")
     _add("https://example.com/a", "a", DAY1)
-    _add("https://example.com/l", "b", DAY1 - timedelta(days=2), words=5000)
+    _add("https://example.com/l", "b", DAY1 - timedelta(days=2), words=3450)
     persist_ranking(now=DAY1)
     text = format_digest(DAY1.date(), SITE)
     assert "Short reads" not in text and "Long read" not in text

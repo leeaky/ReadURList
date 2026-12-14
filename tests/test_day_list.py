@@ -1,6 +1,8 @@
 """Stage 17: the day's list fills the budget, highest score first, each item that still fits."""
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from readurlist.rank.score import GIST_MINUTES, RankItem, build_day_list, item_minutes
 
 NOW = datetime(2026, 11, 1, 7, 0, tzinfo=timezone.utc)
@@ -22,10 +24,21 @@ def _ids(day) -> list[int]:
     return [p.item_id for p in day.picks]
 
 
-def test_a_gist_counts_as_15_minutes_and_an_essay_as_its_reading_time():
+def test_a_gist_and_an_unknown_length_count_as_15_minutes():
     assert item_minutes(_item(1, "a", kind="paper", minutes=300)) == GIST_MINUTES == 15
-    assert item_minutes(_item(2, "a", minutes=12)) == 12
     assert item_minutes(_item(3, "a", minutes=None)) == GIST_MINUTES  # unknown length: as a gist
+
+
+def test_a_short_essay_costs_15_minutes_and_a_long_one_its_reading_time():
+    assert item_minutes(_item(1, "a", minutes=3)) == 15
+    assert item_minutes(_item(2, "a", minutes=40)) == 40
+
+
+@pytest.mark.parametrize(("budget", "most"), [(60, 4), (30, 2)])
+def test_many_short_essays_fill_only_the_budget_in_15_minute_steps(budget, most):
+    items = [_item(i, f"s{i}", minutes=3, days_ago=i) for i in range(1, 14)]
+    day = build_day_list(items, now=NOW, budget_minutes=budget)
+    assert len(day.picks) == most
 
 
 def test_30_minutes_with_three_gists_and_essays_of_12_and_40():
@@ -50,7 +63,7 @@ def test_one_hour_gists_score_highest_then_both_gists_and_the_8_minute_essay():
     ]
     day = build_day_list(items, now=NOW, budget_minutes=60)
     assert _ids(day) == [1, 2, 4]
-    assert sum(p.minutes for p in day.picks) == 38
+    assert sum(p.minutes for p in day.picks) == 45  # the 8-minute essay counts 15
 
 
 def test_one_hour_the_40_minute_essay_scores_highest_then_a_gist_and_no_more():
@@ -67,17 +80,17 @@ def test_one_hour_the_40_minute_essay_scores_highest_then_a_gist_and_no_more():
 
 def test_an_item_that_does_not_fit_is_passed_over_for_one_that_does():
     items = [
-        _item(1, "big", minutes=20, days_ago=0),
-        _item(2, "bigger", minutes=20, days_ago=1),
+        _item(1, "big", minutes=40, days_ago=0),
+        _item(2, "bigger", minutes=30, days_ago=1),
         _item(3, "small", minutes=5, days_ago=2),
     ]
-    day = build_day_list(items, now=NOW, budget_minutes=30)
+    day = build_day_list(items, now=NOW, budget_minutes=60)
     assert _ids(day) == [1, 3]  # 2 doesn't fit after 1, but 3 still does
 
 
 def test_picks_are_ranked_in_score_order_with_no_sections():
     items = [_item(i, f"s{i}", minutes=4, days_ago=i) for i in range(1, 5)]
-    day = build_day_list(items, now=NOW, budget_minutes=30)
+    day = build_day_list(items, now=NOW, budget_minutes=60)
     assert [p.rank for p in day.picks] == [1, 2, 3, 4]
     assert all(p.section is None for p in day.picks)
 
