@@ -252,8 +252,8 @@ export async function recordGoDeeper(itemId: number) {
   revalidateItem(itemId);
 }
 
-/** Essay · Paper · Explore on a card (stage 20 (c)). A paper with no gist yet goes to Unfetched. */
-export async function setItemKind(itemId: number, kind: Kind) {
+/** Essay · Paper · Explore on a card (stage 20 (c)). Returns true for a paper now waiting on Unfetched. */
+export async function setItemKind(itemId: number, kind: Kind): Promise<boolean | void> {
   if (!Number.isInteger(itemId) || itemId <= 0 || !KINDS.includes(kind)) {
     return;
   }
@@ -276,9 +276,8 @@ export async function setItemKind(itemId: number, kind: Kind) {
   }
   revalidateItem(itemId);
   revalidatePath("/unfetched");
-  if ("gist_status" in fields && (fields.gist_status === "queued" || fields.gist_status === "waiting_pdf")) {
-    redirect(`/unfetched#item-${itemId}`); // shows where it went: Papers waiting
-  }
+  // The card goes there itself: a redirect from here would lose the #item part of the address.
+  return "gist_status" in fields && (fields.gist_status === "queued" || fields.gist_status === "waiting_pdf");
 }
 
 export type UpdateItemMetadataState =

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   keepItem,
@@ -53,11 +54,14 @@ export function ItemCard({
   const isPaper = item.kind === "paper";
   const kind = kindOf(item);
   const [kindPending, startKindChange] = useTransition();
+  const router = useRouter();
 
   function chooseKind(next: Kind) {
     if (next === kind || kindPending) return;
     startKindChange(async () => {
-      await setItemKind(item.id, next);
+      if (await setItemKind(item.id, next)) {
+        router.push(`/unfetched#item-${item.id}`); // shows where it went: Papers waiting
+      }
     });
   }
   const topics = uniqueTopics(item.topics);
