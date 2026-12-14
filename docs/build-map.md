@@ -308,6 +308,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Verified:** 2026-11-01 — `web/`: `npm test` 81 passed, `npx tsc --noEmit` clean, `npm run build` clean. Dev site on the local database at 375 px: `/all?status=unread&length=long` → "3 articles · Unread · Long", labels "Long · 23 min", "Long · 24 min", "Long · 21 min"; chip links keep the other filter; Organize oldest unread "2026-10-11 · Long · 21 min" …; Unfetched 5 cards; no sideways scroll.
   2026-11-01 — Deploy: no database change; owner merged #15 (`d94f963`), Vercel production build on `d94f963` succeeded; owner checked All on the live site ("Merged, looks good").
   2026-12-14 — I10 code review (separate session): `uv run --extra dev pytest -q`: 310 passed; `npm test`: 227 passed before the added test, 228 after.
+  2026-12-14 — I11 code review (separate session): `uv run --extra dev pytest -q`: 310 passed; `npm test`: 230 passed; verdict done after one fix (`;`).
 
 ### Stage 10 — Is it working?
 - **What gets built:** A way for you to see whether the new list helps: how many picks you read, and whether the unread pile is shrinking.
