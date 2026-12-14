@@ -1,6 +1,6 @@
 # readurlist — Build Map
 
-**Status:** built 2026-12-14 (signed off 2026-10-31)
+**Status:** building (signed off 2026-10-31)
 **Warranty:** 30 days from 2026-12-14 (owner, 2026-12-14: "Yes, 30 days")
 
 **Sources (the authority for this map):**
@@ -537,6 +537,27 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **How we know:** a week with 5 budget days (3 of them with something marked Done), 2 paused days and 2 takeaways shows "3 of 5 days on budget · 2 takeaways" and counts as working; with 2 of 5, it doesn't.
 - **Issues:** none
 
+### Stage 20 — Every link is an essay until you say otherwise: Paper and Explore with one tap
+- **What gets built:** Every saved link is an **essay** unless you say otherwise, arXiv papers included. The Telegram reply to each saved link carries three buttons, **Essay ✓ · Paper · Explore**, and one tap changes the kind; doing nothing leaves it an essay. Each card on the website has the same switch, so you can change it later. **Paper** gets a gist, as in stage 14. **Explore** is new: a page you explore rather than read, such as an interactive explainer, that looks short but isn't. The day's budget counts an essay as its reading time (at least 15 minutes, warranty fix I6), a paper as 15 minutes for its gist, and an Explore item as 60 minutes (Q18).
+- **Why:** The word count can't price a page that's mostly interactive. The owner's test case, an interactive walk-through of how an LLM works, was counted as 1 minute, while "exploring the whole thing and going through the interactive steps will take more than the 1min assigned (or even the minimum 15min)". Typing "essay", "paper" or "interactive" with each link is "a bit longwinded" (owner, 2026-12-14). The owner chose the default: "we should default to essay for all, unless specified otherwise (even for arxiv papers)", and the name "Explore" (Chat 2026-12-14).
+- **Depends on:** Stages 14, 17, warranty fix I6
+- **Produces:** one tap to say what each link is, and a day's list that prices interactive pages honestly.
+- **Terms:** Kind, Explore, Gist, Daily budget, Reading time
+- **Status:** not started
+- **Added after sign-off:** yes
+- **Tasks:**
+  - [ ] (a) New links are saved as essays; an arXiv link, or a page that names its PDF, is no longer made a paper on its own.
+    Detail: the PDF is still found and still gives the reading time (stages 11 and 12), so an arXiv paper left as an essay costs its full reading time, often 45 minutes or more: it fits a 1-hour budget but not 30 minutes. The word "paper" in the Telegram message still marks a paper, as a shortcut. Items already saved keep their kind and their gists. Fewer gists are written, so fewer OpenAI credits are spent.
+  - [ ] (b) Essay ✓ · Paper · Explore buttons on the Telegram reply to each saved link.
+    Detail: the reply shows the current kind with a tick; a tap changes it and updates the reply. Paper queues a gist, written at the next daily run as stage 14's Retry is, or sends the paper to "Papers waiting" when no PDF can be found. Changing a paper back to an essay keeps its gist but stops counting it as one. These buttons are on the save reply only; the daily list stays without buttons (Q3).
+  - [ ] (c) The same switch on each card on the website, in place of stage 14's "This is a paper" button.
+  - [ ] (d) Explore: a new kind, with its own label on cards and in the Telegram list, and a fixed cost in the day's budget (Q18).
+    Detail: an Explore item counts 60 minutes, so it fills a 1-hour day on its own and waits in the pile on a 30-minute day, as "longer than your budget" (Q18). database change: `kind` takes a third value, `explore`. If `kind` is plain text, no migration is needed; if it is limited to two values, migrate live first, after a backup.
+  - [ ] (e) Code review and UX review, each in a separate session.
+  - [ ] (f) Deploy (you): migrate live if needed, merge, update the live worker.
+- **How we know:** saving `https://arxiv.org/abs/1706.03762` with no word gives an essay, with its full reading time and no gist. Tapping Paper on the reply ticks Paper and gives it a gist at the next daily run. Saving the LLM walk-through and tapping Explore shows "Explore" on its card, and it costs the day's budget 60 minutes: on a 1-hour day it is the whole list, and on a 30-minute day it isn't offered. Changing a card from Essay to Explore on the website does the same. A link sent with the word "paper" is still a paper.
+- **Issues:** none
+
 ## Blocks
 
 ### B1 — Stage 0: no room for a dev Supabase project (2026-11-01)
@@ -581,6 +602,8 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 
 - **Q17 — Follow-ups beyond go deeper and later.** For example, a paper the conversation points to. Not discussed (Reading time §Open). Affects stage 15. Deferred 2026-12-11: a paper a conversation points to is a new link, saved in Telegram as usual; anything more, such as linking it back to the paper that led to it, would be its own stage, raised if it comes up in use (Chat 2026-12-11: "Leave it for now"). *Status:* deferred (until it comes up in use)
 
+- **Q18 — What an Explore item costs the day's budget.** A fixed time is needed, because the word count can't see the interactive part (stage 20). Proposed: 60 minutes, so an Explore item fills a 1-hour day on its own and never appears on a 30-minute day, where it stays in the pile as "longer than your budget". Alternatives: 30 minutes, so it fits either budget; or a time you set on each one. Affects stage 20 (d). Resolved 2026-12-14: 60 minutes (Chat 2026-12-14: "60 min"). Applied in stage 20 (d). *Status:* resolved
+
 ## Glossary
 
 **Backup** — a saved copy of the live database taken right before a change, so it can be put back · README §Backup; R-0009 §What "apart" means · every Deploy with a database change starts with one.
@@ -621,6 +644,9 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 **Takeaway** — one to three lines you keep from a read: what changed in your view, or the idea and where it fits · Reading time §Decisions 4 · what readurlist keeps after a read, by topic (stages 15, 16).
 **Track** — how an item is read, by purpose: a paper gets a gist first; an essay is read until you have what you need · Reading time §Decisions 1 · replaces length as what decides how an item is offered (stages 14, 17).
 
+**Kind** — what a saved link is: an essay (the default), a paper or an Explore item; set with one tap on the Telegram reply or a card · owner, 2026-12-14 · decides how an item is read and what it costs the day's budget (stage 20).
+**Explore** — a page you explore rather than read, such as an interactive explainer, that looks short but isn't; counts a fixed time against the day's budget · owner, 2026-12-14 ("Explore") · stage 20.
+
 ## Check log
 
 | Stage | What the owner explained back or predicted | Confirmed against | Date |
@@ -646,6 +672,7 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 | 17 A daily budget instead of 3 short + 1 long | Owner: "30 minutes, 1 hour or paused. A gist counts as 15 minutes and an essay as its reading time." Prediction, 1 hour with 2 papers with gists, 1 waiting for its PDF, essays of 40 and 8 minutes: "The unfetched paper will not be on the list. Either the 40min essay or the 2 papers with gists will be on the list but not both at the same time. The 8min essay will be in". Right on the waiting paper and on the 70-minute clash. Corrected: the list takes items highest score first, each that still fits, so the 40-minute essay and one gist (55 minutes) is also possible, and then the 8-minute essay doesn't fit. Owner asked whether an hour on Go deeper with the rest untouched is on budget: yes (Q16); untouched items aren't overdue. The suggested deep conversation was dropped (owner: "Drop"). | Stage 17; Reading time §Decisions 1, 7; Q14, Q16 | 2026-12-11 |
 | 18 Letting go of what you won't read | Owner: "Items passed over for months are suggested for archiving, and you confirm each one." Prediction, on 2026-12-11, an essay saved 2026-08-20 and a paper saved 2026-07-01 with Later on 2026-11-30: "Essay is slated for archive, to be confirmed by me. Paper has its clock reset on later button press. Find it under archives tab". Right on both items; the draft had no Archive tab (archived items stayed in All). The owner then saw archive and skip do the same job, so there's no archive: suggestions are an "Unread 3+ months" filter in All with Skip and Keep ("Sounds right"). Owner asked what a Done paper becomes: read, in All under Read, not skipped. | Stage 18; Reading time §Decisions 8; Q15 | 2026-12-11 |
 | 19 Is it working: days on budget and takeaways | Owner: "A day on budget is a day that isn't paused where at least one item marked Done or Go deeper. Working means at least half of the week's budget days were on budget. Takeaways show as a count beside it, with no pass mark. Paused days don't count either way." Prediction, Mon–Fri at 30 minutes, weekend paused, Done on Mon and Tue, Go deeper on Thu, nothing Wed or Fri, 1 takeaway: "On budget 3/5 = passed as working". Matches: the line reads "3 of 5 days on budget · 1 takeaway", and 3 of 5 is at least half. | Stage 19; Reading time §Decisions 9; Q16 | 2026-12-11 |
+| 20 Every link is an essay until you say otherwise | Prediction, 1-hour budget, the LLM walk-through saved and tapped Explore, an arXiv paper saved with no word: "LLM walkthrough - explore 60min, no gist, if it is on the next day, it is the only one / arXiv paper - essay (default - I did not see you mark it as paper) 15min, no gist, if it is ranked ahead of LLM walkthrough, then the only one (out of two)." Matches on kinds, gists and the outcome. Corrected: the paper as an essay costs its full reading time from its PDF, often 45 minutes or more; 15 minutes is only the minimum (I6). The outcome stands: whichever ranks first fills the day, as the other no longer fits. | stage 20, Q18, I6 | 2026-12-14 |
 | 2–10 Deploy order (changed 2026-10-31) | Stage 4 merged an hour before its effort column is added to the live database: "the website will display errors when looking for the non-existent effort column in that hour". Matches; added: the live worker keeps running fine that hour because it only gets the new code at `git pull` and restart; done the right way round, the old site and worker simply ignore the new column until the merge, so nothing breaks. Covers the Deploy tasks and `Changed:` lines of stages 2–10; stage 1 changed only its dependency on stage 0, covered by the stage 0 row. | R-0009 §What "apart" means, §On the map; owner's deploy-order rule of 2026-10-31 | 2026-10-31 |
 
 ## Code overlay
