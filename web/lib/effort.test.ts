@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { READY_CORPUS_SELECT } from "./corpus.ts";
-import { allHref, effortLabel, effortOf, kindCount, kindFromParam, kindLabel, matchesKind, pickMinutes } from "./effort.ts";
+import { allHref, effortLabel, effortOf, kindCount, kindFromParam, kindLabel, matchesKind, overBudgetNote, pickMinutes } from "./effort.ts";
 
 describe("effort label", () => {
   it("is short under 15 minutes at 230 words a minute, long from 15", () => {
@@ -86,5 +86,15 @@ describe("Explore (stage 20)", () => {
     assert.equal(kindFromParam("explore"), "explore");
     assert.equal(kindCount(1, "explore"), "1 Explore item");
     assert.equal(kindCount(2, "explore"), "2 Explore items");
+  });
+});
+
+describe("over budget after a kind change (stage 20, owner 2026-12-14)", () => {
+  const essay = { kind: "essay", word_count: 3450 }; // 15 minutes
+  it("says why Today's total is over, and only when it is", () => {
+    assert.equal(overBudgetNote([essay, essay], 30), null);
+    assert.equal(overBudgetNote([essay, { kind: "explore" }], 60), "Over budget: a kind changed since this list was built. The next list uses the new cost.");
+    assert.equal(overBudgetNote([{ kind: "explore" }], 30), "Over budget: a kind changed since this list was built. The next list uses the new cost.");
+    assert.equal(overBudgetNote([essay], null), null);
   });
 });

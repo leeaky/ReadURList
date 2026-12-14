@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ItemCard } from "./ItemCard";
 import { useFilters } from "./AppFrame";
 import { itemMatchesFilter } from "@/lib/filters";
-import { kindLabel, plannedLine } from "@/lib/effort";
+import { kindLabel, overBudgetNote, plannedLine } from "@/lib/effort";
 import { BUDGET_MINUTES, type Budget } from "@/lib/budget";
 import { fallenOffWords, pointsLine, reasonWords, waitingLine } from "@/lib/today";
 import type { ItemRow } from "@/lib/supabase";
@@ -61,6 +61,7 @@ export function TodayList({
     );
   }
   const planned = listBudget ? plannedLine(picks.map((pick) => pick.item), BUDGET_MINUTES[listBudget]) : null;
+  const over = listBudget ? overBudgetNote(picks.map((pick) => pick.item), BUDGET_MINUTES[listBudget]) : null;
   const waiting = waitingLine(waitingPapers, waitingPages);
 
   function cards(rows: TodayPick[]) {
@@ -88,6 +89,9 @@ export function TodayList({
         <h2 className="today-heading">
           Today&apos;s list{planned ? <span className="text-muted"> · {planned}</span> : null}
         </h2>
+        <p className="budget-note" role="status">
+          {over}
+        </p>
         {visible.length > 0 ? cards(visible) : null}
         {waiting ? (
           <p className="empty">

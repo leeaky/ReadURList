@@ -55,6 +55,15 @@ export function pickMinutes(item: { kind?: string | null; word_count?: number | 
   return Math.max(GIST_MINUTES, readingMinutes(item.word_count));
 }
 
+/** Under Today's heading: a list is built once a day, so a kind changed since can put it over (owner, 2026-12-14). */
+export function overBudgetNote(
+  items: Array<Parameters<typeof pickMinutes>[0]>,
+  budgetMinutes: number | null,
+): string | null {
+  if (budgetMinutes == null || items.reduce((sum, item) => sum + pickMinutes(item), 0) <= budgetMinutes) return null;
+  return "Over budget: a kind changed since this list was built. The next list uses the new cost.";
+}
+
 /** '38 of 60 minutes', or null when there's no list or no budget (paused). */
 export function plannedLine(
   items: Array<Parameters<typeof pickMinutes>[0]>,
