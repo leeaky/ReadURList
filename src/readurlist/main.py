@@ -1,21 +1,29 @@
 from __future__ import annotations
 
 import logging
-import sys
+from pathlib import Path
 
 from readurlist.bot import build_app
 from readurlist.config import get_settings
 from readurlist.db import init_db
 from readurlist.llm import GroqProvider
+from readurlist.logs import setup_logging
+
+# The worker runs hidden (docs/run-worker-hidden.vbs), so its output is also kept here.
+LOG_PATH = Path(__file__).resolve().parents[2] / "data" / "logs" / "worker.log"
 
 
 def main() -> None:
-    logging.basicConfig(
-        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
-        level=logging.INFO,
-        stream=sys.stdout,
-    )
     settings = get_settings()
+    setup_logging(settings, LOG_PATH)
+    try:
+        _run(settings)
+    except Exception:
+        logging.getLogger(__name__).exception("Worker stopped")
+        raise
+
+
+def _run(settings) -> None:
     settings.ensure_data_dir()
     init_db(settings.database_url)
 

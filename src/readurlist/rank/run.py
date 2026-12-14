@@ -23,7 +23,7 @@ from readurlist.ingest.complete import complete_pending_bodies
 from readurlist.ingest.gist import gist_writer
 from readurlist.ingest.gist_pass import write_due_gists
 from readurlist.llm.base import LLMProvider
-from readurlist.rank.digest import should_send_digest
+from readurlist.rank.digest import should_send_digest, split_message
 from readurlist.rank.score import RankItem, build_day_list
 from readurlist.rank.week import week_line, week_stats
 from readurlist.tags.consolidate import maybe_consolidate_tags
@@ -241,6 +241,11 @@ def _last_week_line(monday: date) -> str:
 
 def format_digest(run_on: date, site_url: str) -> str:
     """The day's list under its budget and a link to Today, fallen off, what waits on Unfetched."""
+    return "\n".join(_digest_blocks(run_on, site_url))
+
+
+def _digest_blocks(run_on: date, site_url: str) -> list[str]:
+    """The digest in the pieces a message may be split between."""
     session = get_session()
     try:
         picks = (
@@ -252,8 +257,8 @@ def format_digest(run_on: date, site_url: str) -> str:
         record = session.get(DayBudget, run_on)
         if not picks:
             if run_on.weekday() == 0:  # Monday's line goes out even with no list (stage 19)
-                return _last_week_line(run_on)
-            return "No unread articles to rank today."
+                return [_last_week_line(run_on)]
+            return ["No unread articles to rank today."]
         budget = record.budget if record else DEFAULT_BUDGET
         base = (site_url or "").rstrip("/")
         top = f"Today's reads · budget {BUDGET_WORDS.get(budget, budget)}"
@@ -269,16 +274,25 @@ def format_digest(run_on: date, site_url: str) -> str:
             lines.append(_pick_line(n, pick, item, site_url))
         fallen = session.query(FallenOff).filter(FallenOff.run_on == run_on).all()
         if fallen:
-            lines.append("Fallen off since the last list")
-            lines += [_fall_line(row, session.get(Item, row.item_id)) for row in fallen]
+            section = ["Fallen off since the last list"]
+            section += [_fall_line(row, session.get(Item, row.item_id)) for row in fallen]
+            lines.append("\n".join(section))
         if run_on.weekday() == 0:  # Monday: one line on the week before (stages 10, 19)
             lines.append("\n" + _last_week_line(run_on))
         waiting = unfetched_line(session, site_url)
         if waiting:
             lines.append("\n" + waiting)
-        return "\n".join(lines).strip()
+        lines[-1] = lines[-1].rstrip()
+        return lines
     finally:
         session.close()
+
+
+class PartlySent(Exception):
+    """A split digest failed after some of its parts had gone out."""
+
+    def __init__(self, sent: int, total: int):
+        super().__init__(f"Sent {sent} of {total} parts")
 
 
 async def run_digest_job(
@@ -332,13 +346,19 @@ async def run_digest_job(
         logger.info("Force digest: ranking updated, Telegram suppressed (already sent %s)", today)
         return False
 
-    text = format_digest(today, settings.site_url)
-    await bot.send_message(
-        chat_id=settings.telegram_user_id,
-        text=text,
-        disable_web_page_preview=True,
-    )
-    _record_digest_run(today)
+    parts = split_message(_digest_blocks(today, settings.site_url))
+    for sent, part in enumerate(parts):
+        try:
+            await bot.send_message(
+                chat_id=settings.telegram_user_id,
+                text=part,
+                disable_web_page_preview=True,
+            )
+        except Exception as exc:
+            if sent:
+                raise PartlySent(sent, len(parts)) from exc
+            raise
+    _record_digest_run(today)  # only once every part is out
     logger.info("Sent digest for %s (%s picks)", today, len(picks))
     return True
 
