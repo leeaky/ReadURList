@@ -12,7 +12,7 @@ export default async function UnfetchedPage() {
     db
       .from("items")
       .select(
-        "id, url, title, snapshot, subject, topics, keywords, created_at, read_at, ingest_status, extracted_text, note",
+        "id, url, title, snapshot, subject, topics, keywords, created_at, read_at, ingest_status, kind, extracted_text, note",
       )
       .in("ingest_status", UNFETCHED_STATUSES)
       .order("created_at", { ascending: false }),

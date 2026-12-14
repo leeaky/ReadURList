@@ -28,7 +28,7 @@ describe("7-day numbers", () => {
       from: FROM,
       to: TO,
     });
-    assert.deepEqual(stats, { budgetDays: 5, onBudget: 3, takeaways: 2 });
+    assert.deepEqual(stats, { budgetDays: 5, onBudget: 3, takeaways: 2, pausedDays: 2 });
   });
 
   it("counts a day in Melbourne, not UTC", () => {
@@ -42,7 +42,7 @@ describe("7-day numbers", () => {
       from: FROM,
       to: TO,
     });
-    assert.deepEqual(stats, { budgetDays: 1, onBudget: 1, takeaways: 1 });
+    assert.deepEqual(stats, { budgetDays: 1, onBudget: 1, takeaways: 1, pausedDays: 0 });
   });
 
   it("ignores days and takeaways outside the window", () => {
@@ -53,35 +53,46 @@ describe("7-day numbers", () => {
       from: FROM,
       to: TO,
     });
-    assert.deepEqual(stats, { budgetDays: 1, onBudget: 0, takeaways: 0 });
+    assert.deepEqual(stats, { budgetDays: 1, onBudget: 0, takeaways: 0, pausedDays: 0 });
   });
 });
 
 describe("7-day line", () => {
   it("says working at half or more, not yet below", () => {
     assert.equal(
-      weekLine({ budgetDays: 5, onBudget: 3, takeaways: 2 }, "Last 7 days"),
+      weekLine({ budgetDays: 5, onBudget: 3, takeaways: 2, pausedDays: 2 }, "Last 7 days"),
       "Last 7 days: 3 of 5 days on budget · 2 takeaways. Working.",
     );
     assert.equal(
-      weekLine({ budgetDays: 5, onBudget: 2, takeaways: 0 }, "Last 7 days"),
+      weekLine({ budgetDays: 5, onBudget: 2, takeaways: 0, pausedDays: 0 }, "Last 7 days"),
       "Last 7 days: 2 of 5 days on budget · 0 takeaways. Not yet working.",
     );
     assert.equal(
-      weekLine({ budgetDays: 4, onBudget: 2, takeaways: 1 }, "Last 7 days"),
+      weekLine({ budgetDays: 4, onBudget: 2, takeaways: 1, pausedDays: 0 }, "Last 7 days"),
       "Last 7 days: 2 of 4 days on budget · 1 takeaway. Working.",
     );
   });
   it("says 1 day, not 1 days, for a single budget day", () => {
     assert.equal(
-      weekLine({ budgetDays: 1, onBudget: 1, takeaways: 0 }, "Last 7 days"),
+      weekLine({ budgetDays: 1, onBudget: 1, takeaways: 0, pausedDays: 0 }, "Last 7 days"),
       "Last 7 days: 1 of 1 day on budget · 0 takeaways. Working.",
     );
   });
   it("has no verdict when every day was paused", () => {
     assert.equal(
-      weekLine({ budgetDays: 0, onBudget: 0, takeaways: 2 }, "Last 7 days"),
+      weekLine({ budgetDays: 0, onBudget: 0, takeaways: 2, pausedDays: 7 }, "Last 7 days"),
       "Last 7 days: no budget days (paused all week) · 2 takeaways.",
     );
   });
+  it("doesn't call days with no record paused", () => {
+    assert.equal(
+      weekLine({ budgetDays: 0, onBudget: 0, takeaways: 0, pausedDays: 0 }, "Last 7 days"),
+      "Last 7 days: no budget days recorded yet · 0 takeaways.",
+    );
+    assert.equal(
+      weekLine({ budgetDays: 0, onBudget: 0, takeaways: 0, pausedDays: 2 }, "Last 7 days"),
+      "Last 7 days: no budget days recorded yet (2 paused) · 0 takeaways.",
+    );
+  });
+
 });

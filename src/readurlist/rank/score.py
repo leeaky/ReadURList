@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Sequence
 
-from readurlist.effort import GIST_MINUTES, effort
+from readurlist.effort import EXPLORE_MINUTES, GIST_MINUTES, effort
 
 # Build map stage 5: two parts out of 100 (owner, 2026-10-31: "A").
 SUBJECT_POINTS = 65
@@ -104,7 +104,9 @@ def _reason(item: RankItem, *, same_subject: int, age_days: float, subject: int,
 
 
 def item_minutes(item: RankItem) -> int:
-    """What the item costs the day's budget: its reading time, at least 15 minutes; a paper's gist is 15."""
+    """What the item costs the day's budget: its reading time, at least 15 minutes; a paper's gist is 15; Explore is 60."""
+    if item.kind == "explore":
+        return EXPLORE_MINUTES
     if item.kind == "paper" or item.word_count is None:  # unknown length counts as a gist
         return GIST_MINUTES
     # The words on screen can undercount a short or interactive page (owner, 2026-12-14).

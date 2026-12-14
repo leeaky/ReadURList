@@ -26,7 +26,7 @@ export type ItemRow = {
   extracted_text?: string | null;
   note?: string | null;
   word_count?: number | null;
-  // Stage 14: paper or essay, and the paper's gist.
+  // Stages 14 and 20: essay, paper or explore, and the paper's gist.
   kind?: string | null;
   pdf_url?: string | null;
   gist?: unknown;

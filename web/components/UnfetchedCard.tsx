@@ -11,6 +11,7 @@ import {
 } from "@/app/actions";
 import { hasExtractedBody, unfetchedIdleActionsDisabled } from "@/lib/unfetched";
 import type { ItemRow } from "@/lib/supabase";
+import { KindSwitch } from "./KindSwitch";
 
 function formatDate(iso: string | null) {
   if (!iso) return "";
@@ -137,6 +138,7 @@ export function UnfetchedCard({ item }: { item: ItemRow }) {
         </div>
       ) : (
         <>
+          <KindSwitch item={item} />
           <div className="article-actions">
             <button
               type="button"
@@ -287,6 +289,7 @@ export function HeldCard({ item }: { item: ItemRow }) {
         {item.note ? <p className="article-note text-muted">{item.note}</p> : null}
         <div className="article-date text-muted">Added {formatDate(item.created_at)}</div>
       </div>
+      {confirming ? null : <KindSwitch item={item} />}
       <div className="article-actions">
         {confirming ? (
           <>

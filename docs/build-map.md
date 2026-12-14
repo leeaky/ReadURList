@@ -543,20 +543,32 @@ Added 2026-12-10 (Reading time): papers get a gist written by a model with no to
 - **Depends on:** Stages 14, 17, warranty fix I6
 - **Produces:** one tap to say what each link is, and a day's list that prices interactive pages honestly.
 - **Terms:** Kind, Explore, Gist, Daily budget, Reading time
-- **Status:** not started
+- **Status:** in progress
 - **Added after sign-off:** yes
 - **Tasks:**
-  - [ ] (a) New links are saved as essays; an arXiv link, or a page that names its PDF, is no longer made a paper on its own.
-    Detail: the PDF is still found and still gives the reading time (stages 11 and 12), so an arXiv paper left as an essay costs its full reading time, often 45 minutes or more: it fits a 1-hour budget but not 30 minutes. The word "paper" in the Telegram message still marks a paper, as a shortcut. Items already saved keep their kind and their gists. Fewer gists are written, so fewer OpenAI credits are spent.
-  - [ ] (b) Essay ✓ · Paper · Explore buttons on the Telegram reply to each saved link.
-    Detail: the reply shows the current kind with a tick; a tap changes it and updates the reply. Paper queues a gist, written at the next daily run as stage 14's Retry is, or sends the paper to "Papers waiting" when no PDF can be found. Changing a paper back to an essay keeps its gist but stops counting it as one. These buttons are on the save reply only; the daily list stays without buttons (Q3).
-  - [ ] (c) The same switch on each card on the website, in place of stage 14's "This is a paper" button.
-  - [ ] (d) Explore: a new kind, with its own label on cards and in the Telegram list, and a fixed cost in the day's budget (Q18).
-    Detail: an Explore item counts 60 minutes, so it fills a 1-hour day on its own and waits in the pile on a 30-minute day, as "longer than your budget" (Q18). database change: `kind` takes a third value, `explore`. If `kind` is plain text, no migration is needed; if it is limited to two values, migrate live first, after a backup.
-  - [ ] (e) Code review and UX review, each in a separate session.
-  - [ ] (f) Deploy (you): migrate live if needed, merge, update the live worker.
+  - [x] (a) New links are saved as essays; an arXiv link, or a page that names its PDF, is no longer made a paper on its own.
+    Detail: the PDF is still found and still gives the reading time (stages 11 and 12), so an arXiv paper left as an essay costs its full reading time, often 45 minutes or more: it fits a 1-hour budget but not 30 minutes. The word "paper" in the Telegram message still marks a paper, as a shortcut. Items already saved keep their kind and their gists. Fewer gists are written, so fewer OpenAI credits are spent. Done 2026-12-14: every new link is saved as an essay unless the message says "paper", stubs and held pages included; the PDF is still found, kept and counted. A pasted page keeps the kind chosen on its stub.
+  - [x] (b) Essay ✓ · Paper · Explore buttons on the Telegram reply to each saved link.
+    Detail: the reply shows the current kind with a tick; a tap changes it and updates the reply. Paper queues a gist, written at the next daily run as stage 14's Retry is, or sends the paper to "Papers waiting" when no PDF can be found. Changing a paper back to an essay keeps its gist but stops counting it as one. These buttons are on the save reply only; the daily list stays without buttons (Q3). Done 2026-12-14: the buttons are on every save reply, "saved but not retrieved" and "held" included; a tap rewrites the reply. A kept gist is there at once when it is a paper again. A paper that leaves Paper before its gist stops waiting, and an uploaded PDF not yet read is dropped.
+  - [x] (c) The same switch on each card on the website, in place of stage 14's "This is a paper" button.
+    Detail: Done 2026-12-14: Essay · Paper · Explore on each expanded card, on Today and All. A paper with no gist yet opens Unfetched at its card, as "This is a paper" opened Unfetched. All's kind filter has All kinds, Essay, Paper and Explore. The switch is also on every Unfetched card (papers waiting, pages that need text, held pages), in place of "Not a paper", which always made an essay (owner, 2026-12-14). A list is built once a day, so when a change puts today's total over budget, Today says "Over budget: a kind changed since this list was built. The next list uses the new cost." (owner, 2026-12-14: keep the list, add a note).
+  - [x] (d) Explore: a new kind, with its own label on cards and in the Telegram list, and a fixed cost in the day's budget (Q18).
+    Detail: an Explore item counts 60 minutes, so it fills a 1-hour day on its own and waits in the pile on a 30-minute day, as "longer than your budget" (Q18). database change: `kind` takes a third value, `explore`. If `kind` is plain text, no migration is needed; if it is limited to two values, migrate live first, after a backup. Done 2026-12-14: `kind` is plain text, so there is no migration (`takeaways.kind` holds "explore" too). Cards and the Telegram list say "Explore · 60 min"; the worker and the website each count 60.
+  - [x] (e) "Is it working?" calls days paused only when they were recorded as paused.
+    Detail: added by the owner on 2026-12-14 ("ok"). Budgets are recorded only since stage 17 went live, and the line said "paused all week" for days with no record. Done 2026-12-14: Monday's line and Today's panel say "no budget days recorded yet" (with "(2 paused)" if some days were recorded as paused), and "no budget days (paused all week)" only when all seven were.
+  - [x] (f) Code review and UX review, each in a separate session.
+    Detail: both ran 2026-12-14. Code review: done, after the fixes below; every later commit was re-reviewed. `uv run pytest -q`: 302 passed; `npm test`: 155 passed. UX review (in a browser on seeded dev data; Telegram text read, not sent): done, after the fixes below.
+  - [ ] (g) Deploy (you): merge, update the live worker.
+    Detail: no migration. Merge, then `.\scripts\live-worker-update.ps1`, then save a link in Telegram and tap Explore.
 - **How we know:** saving `https://arxiv.org/abs/1706.03762` with no word gives an essay, with its full reading time and no gist. Tapping Paper on the reply ticks Paper and gives it a gist at the next daily run. Saving the LLM walk-through and tapping Explore shows "Explore" on its card, and it costs the day's budget 60 minutes: on a 1-hour day it is the whole list, and on a 30-minute day it isn't offered. Changing a card from Essay to Explore on the website does the same. A link sent with the word "paper" is still a paper.
-- **Issues:** none
+- **Issues:**
+  - I1 (code review): a title starting like "24/7" was repeated in the Telegram reply after a tap. Fixed.
+  - I2 (code review): no test turned an essay into an Explore item on the website. Added.
+  - I3 (both reviews): after a change of kind, Today could read "105 of 60 minutes" with nothing to say why. Owner, 2026-12-14: keep the list and add a note. Fixed (task (c)).
+  - I4 (UX review): a Paper tap opened Unfetched away from the card; keyboard focus could be lost after a tap; the label under a card's topic was faint in the light theme. All fixed and checked in a browser.
+  - I5 (both reviews): Unfetched cards had no kind switch, and "Not a paper" there gave an essay even if the item was Explore before. Owner, 2026-12-14: put the switch on every Unfetched card. Fixed (task (c)), and reviewed again by both.
+  - I6 (code review): a paper switched to essay keeps its gist, but the gist's link in an earlier Telegram list then finds no page. Left as is (owner, 2026-12-14: unlikely, as a paper is a deliberate pick). Tapping Paper again brings the gist back.
+  - I7 (UX review): when a waiting paper leaves Unfetched, nothing says where it went, and keyboard focus moves to the page. Left as is for now.
 
 ## Blocks
 

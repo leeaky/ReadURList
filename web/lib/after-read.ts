@@ -1,3 +1,4 @@
+import { kindOf } from "./effort.ts";
 // After a read (build map stage 15): Done with a takeaway, Go deeper with Claude, or Later.
 
 export const TAKEAWAY_MAX = 1000;
@@ -26,7 +27,7 @@ export function takeawayRow(
     item_id: item.id,
     takeaway,
     topics: item.topics ?? [],
-    kind: item.kind === "paper" ? "paper" : "essay",
+    kind: kindOf(item),
     updated_at: now.toISOString(),
   };
 }

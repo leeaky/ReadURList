@@ -122,3 +122,9 @@ describe("review fixes (stage 15)", () => {
     assert.match(first, /…/);
   });
 });
+
+describe("a takeaway from an Explore item (stage 20)", () => {
+  it("keeps its kind", () => {
+    assert.equal(takeawayRow({ id: 1, topics: null, kind: "explore" }, "t", new Date(0)).kind, "explore");
+  });
+});

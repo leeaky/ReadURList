@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import {
   keepItem,
-  markItemAsPaper,
   sendItemToUnfetched,
   setReadState,
   setSkipState,
@@ -13,6 +12,7 @@ import {
   type UpdateItemMetadataState,
 } from "@/app/actions";
 import { AfterRead } from "./AfterRead";
+import { KindSwitch } from "./KindSwitch";
 import { laterLabel } from "@/lib/after-read";
 import { parseTopicList } from "@/lib/item-edit";
 import { isLetGoSuggestion, uniqueTopics } from "@/lib/filters";
@@ -50,7 +50,6 @@ export function ItemCard({
   const letGo = isLetGoSuggestion(item);
   const restore = setSkipState.bind(null, item.id, false);
   const isPaper = item.kind === "paper";
-  const markPaper = markItemAsPaper.bind(null, item.id);
   const topics = uniqueTopics(item.topics);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -276,6 +275,7 @@ export function ItemCard({
                 {item.url}
               </a>
               <div className="article-date text-muted">{formatDate(item.created_at)}</div>
+              <KindSwitch item={item} />
               {confirmingSend ? null : <AfterRead item={item} onOpenChange={setAfterOpen} />}
               {confirmingSend || afterOpen ? null : (
                 <div className="article-actions">
@@ -310,13 +310,6 @@ export function ItemCard({
                   <button type="button" className="btn btn-secondary" onClick={startEdit}>
                     Edit
                   </button>
-                  {isPaper ? null : (
-                    <form action={markPaper}>
-                      <button type="submit" className="btn btn-secondary">
-                        This is a paper
-                      </button>
-                    </form>
-                  )}
                   <button
                     type="button"
                     className="btn btn-secondary"

@@ -2,7 +2,6 @@
 
 import { useActionState, useRef, useState } from "react";
 import {
-  markItemNotPaper,
   nextForPaper,
   releaseAllHeldPapers,
   uploadPaperPdf,
@@ -11,6 +10,7 @@ import {
 } from "@/app/actions";
 import { paperReason, releaseAllWords } from "@/lib/gist";
 import type { ItemRow } from "@/lib/supabase";
+import { KindSwitch } from "./KindSwitch";
 
 const INITIAL: PaperState = { ok: true, done: false };
 
@@ -46,13 +46,9 @@ export function PaperCard({ item }: { item: ItemRow }) {
     nextForPaper.bind(null, item.id, "release"),
     INITIAL,
   );
-  const [essayState, essayAction, essayPending] = useActionState(
-    markItemNotPaper.bind(null, item.id),
-    INITIAL,
-  );
 
   return (
-    <article className="article-card is-needs">
+    <article id={`item-${item.id}`} className="article-card is-needs">
       <div className="article-header-main">
         <div className="article-meta-row">
           <span className="tag tag-outline">Paper</span>
@@ -64,6 +60,7 @@ export function PaperCard({ item }: { item: ItemRow }) {
         <p className="article-note text-muted">{paperReason(item)}</p>
         <div className="article-date text-muted">Added {(item.created_at || "").slice(0, 10)}</div>
       </div>
+      <KindSwitch item={item} />
       <div className="article-actions">
         {status === "failed" ? (
           <form action={retryAction}>
@@ -102,12 +99,7 @@ export function PaperCard({ item }: { item: ItemRow }) {
             ) : null}
           </form>
         ) : null}
-        <form action={essayAction}>
-          <button type="submit" className="btn btn-secondary" disabled={essayPending}>
-            {essayPending ? "Changing…" : "Not a paper"}
-          </button>
-        </form>
-        <Errors states={[uploadState, retryState, releaseState, essayState]} />
+        <Errors states={[uploadState, retryState, releaseState]} />
       </div>
     </article>
   );

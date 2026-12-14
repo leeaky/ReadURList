@@ -31,7 +31,7 @@ GIST_DONE = "done"
 GIST_WAITING_PDF = "waiting_pdf"  # PDF blocked or none found: waits on Unfetched for an upload
 GIST_FAILED = "failed"  # the writer failed; shows its reason and a Retry
 GIST_HELD = "held"  # the paper trips the tripwire; waits for Release
-GIST_QUEUED = "queued"  # an upload, a Retry or "This is a paper": written at the next daily run
+GIST_QUEUED = "queued"  # an upload, a Retry or a Paper tap: written at the next daily run
 GIST_RELEASED = "released"  # a held paper you released: written without the tripwire
 # A paper waits on Unfetched, out of the day's list, until its gist is done.
 GIST_WAITING = (GIST_WAITING_PDF, GIST_FAILED, GIST_HELD, GIST_QUEUED, GIST_RELEASED)
@@ -74,8 +74,8 @@ def _save_stub(
             priority=3,
             note=note if status == INGEST_HELD else (note_clean or note),
             ingest_status=status,
-            # Stage 14: a paper known before its text is read stays a paper (no kind yet otherwise).
-            kind="paper" if (paper or pdf_url) else None,
+            # Stage 20: every link is an essay until you say otherwise.
+            kind="paper" if paper else "essay",
             pdf_url=pdf_url,
         )
         session.add(item)
@@ -97,6 +97,40 @@ def _paper_words(url: str, paper_id: str | None, pdf_url: str | None) -> int | N
     if pdf_url:
         return pdf_word_count(pdf_url, page_url=url) or PAPER_STAND_IN_WORDS
     return None
+
+
+KINDS = ("essay", "paper", "explore")  # stage 20
+
+
+def set_kind(item_id: int, kind: str) -> Item | None:
+    """One tap's change of kind (stage 20). The website's copy is kindFields in web/lib/gist.ts."""
+    session = get_session()
+    try:
+        item = session.get(Item, item_id)
+        if item is None:
+            return None
+        if item.kind != kind:
+            item.kind = kind
+            if kind == "paper":
+                # A kept gist is there at once; a page still without text gets one once it has it.
+                if item.ingest_status != INGEST_READY:
+                    item.gist_status = None
+                elif item.gist:
+                    item.gist_status = GIST_DONE
+                else:
+                    item.gist_status = GIST_QUEUED if item.pdf_url else GIST_WAITING_PDF
+                item.gist_note = None
+            elif item.gist_status != GIST_DONE:  # no longer waiting for one
+                item.gist_status = item.gist_note = item.paper_text = None
+            session.commit()
+        session.refresh(item)
+        session.expunge(item)
+        return item
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
 
 
 def gist_columns(
@@ -177,7 +211,6 @@ def ingest_url(
 
     if arxiv_pdf:
         pdf_url = arxiv_pdf
-    is_paper = bool(paper or pdf_url)
 
     vocab = load_vocabulary()
     result = summarize_article(
@@ -203,7 +236,7 @@ def ingest_url(
     finally:
         session.close()
 
-    gist = _gist(settings, url=url, title=result.title, pdf_url=pdf_url) if is_paper else {}
+    gist = _gist(settings, url=url, title=result.title, pdf_url=pdf_url) if paper else {}
 
     session = get_session()
     try:
@@ -224,7 +257,7 @@ def ingest_url(
             priority=result.priority,
             note=note_clean,
             ingest_status=INGEST_READY,
-            kind="paper" if is_paper else "essay",
+            kind="paper" if paper else "essay",
             pdf_url=pdf_url,
             **gist,
         )

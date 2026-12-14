@@ -20,7 +20,7 @@ def _run(user_id: int, monkeypatch) -> tuple[FakeMessage, list[str]]:
 
     def fake_ingest(url, llm, settings):
         saved.append(url)
-        return SimpleNamespace(ingest_status="ready", title="t", snapshot="s"), True
+        return SimpleNamespace(id=1, kind="essay", ingest_status="ready", title="t", snapshot="s"), True
 
     monkeypatch.setattr("readurlist.bot.handlers.ingest_url", fake_ingest)
     message = FakeMessage("https://example.com/a")

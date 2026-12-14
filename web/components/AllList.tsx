@@ -16,9 +16,10 @@ const STATUS_LINKS: { status: FilterStatus; label: string }[] = [
 ];
 
 const KIND_LINKS: { kind: Kind | null; label: string }[] = [
-  { kind: null, label: "Papers and essays" },
-  { kind: "paper", label: "Paper" },
+  { kind: null, label: "All kinds" },
   { kind: "essay", label: "Essay" },
+  { kind: "paper", label: "Paper" },
+  { kind: "explore", label: "Explore" },
 ];
 
 function statusLabel(status: FilterStatus): string {
@@ -67,7 +68,7 @@ export function AllList({
           </Link>
         ))}
       </div>
-      <div className="status-chips" aria-label="Paper or essay">
+      <div className="status-chips" aria-label="Kind">
         {KIND_LINKS.map((link) => (
           <Link
             key={link.label}
