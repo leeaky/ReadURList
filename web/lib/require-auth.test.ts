@@ -15,6 +15,7 @@ const stubs: Record<string, string> = {
     };
   }`,
   "next/cache": "export function revalidatePath() {}",
+  "next/server": "export class NextRequest {} export class NextResponse {}",
   "next/navigation": "export function redirect(to) { throw new Error('redirect ' + to); }",
   "@/lib/supabase": "export function supabaseAdmin() { fake.db++; throw new Error('database'); }",
 };
@@ -27,6 +28,9 @@ registerHooks({
     if (specifier.startsWith("@/")) {
       return nextResolve(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
     }
+    if (specifier === "./lib/auth") {
+      return nextResolve(`${specifier}.ts`, context);
+    }
     return nextResolve(specifier, context);
   },
 });
@@ -34,6 +38,7 @@ registerHooks({
 process.env.SITE_PASSWORD = "test-password";
 const actions: Record<string, (...args: any[]) => Promise<unknown>> = await import("../app/actions.ts");
 const { login } = await import("../app/login/actions.ts");
+const { config } = await import("../middleware.ts");
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -106,5 +111,17 @@ describe("server actions without the password cookie", () => {
   it("login still works without a cookie", async () => {
     await assert.rejects(login(form({ password: "test-password", next: "/all" })), /redirect \/all$/);
     assert.deepEqual(fake.set, [AUTH_COOKIE]);
+  });
+});
+
+describe("the middleware matcher", () => {
+  // Next anchors the pattern at both ends.
+  const checked = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
+
+  it("skips /login and nothing else that starts with it", () => {
+    assert.equal(checked("/login"), false);
+    for (const path of ["/loginx", "/login/x", "/login.json", "/", "/all"]) {
+      assert.equal(checked(path), true, path);
+    }
   });
 });
