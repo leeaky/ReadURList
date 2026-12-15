@@ -110,7 +110,7 @@ async def handle_start(update, context) -> None:
     await update.message.reply_text(
         "ReadURList is listening.\n"
         "• Paste a URL (or several) to save a snapshot.\n"
-        "• Daily digest: ranked unread reads, with Mark read and Skip buttons.\n"
+        "• Daily digest: the day's reads within your budget. Mark them read on the website.\n"
         "• Browse the corpus on the website (see README)."
     )
 
